@@ -89,6 +89,10 @@ Lưu ý:
 - Lần lưu đầu tạo tab ẩn `VAN_BANG_CLB` trong Google Sheets hiện có. Tab lưu mã CLB, ngày thi, tên đợt, tên tài liệu và liên kết. Không dùng tên này cho tab CLB, không cấp lại mã STT cũ cho CLB khác. Tab ẩn không phải cơ chế bảo mật. Giới hạn người có quyền xem bảng tính gốc.
 - Hệ thống kiểm tra dạng liên kết chia sẻ Google Drive, không truy cập nội dung hay xác minh chủ sở hữu. Hãy thử một thư mục mẫu với tài khoản được cấp quyền trước khi nhập hồ sơ thật.
 
+## Đồng bộ trên GitHub Actions
+
+Xem [hướng dẫn không dùng Node.js](DONG_BO_GOOGLE.md) để kiểm tra, triển khai và bật đồng bộ tự động cho cả hai dự án.
+
 ## Đồng bộ từ máy cá nhân bằng Google clasp
 
 Công cụ [dong-bo.mjs](tools/dong-bo.mjs) đọc mã trên nhánh main của hai kho công khai. Mỗi lần chạy, công cụ kiểm tra hai dự án rồi chờ bạn xác nhận trước khi lưu và triển khai. Công cụ không chạy nền, không gọi các hàm nghiệp vụ như khoiTao hay rebuildCache.
