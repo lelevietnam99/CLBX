@@ -4,10 +4,23 @@ import os
 import unittest
 from unittest.mock import patch
 from tools import sync_apps as sync
-from tools.setup_google import parse_response
+from urllib.parse import parse_qs, urlsplit
+from tools.setup_google import authorization_url, parse_response
 
 
 class SyncTest(unittest.TestCase):
+    def test_login_url(self):
+        url = authorization_url('sample.apps.googleusercontent.com', 'http://127.0.0.1:51000/', 'abc', 'test')
+        self.assertFalse(any(ch.isspace() for ch in url))
+        self.assertIn('%20', url)
+        params = parse_qs(urlsplit(url).query)
+        self.assertEqual(params['scope'][0].split(), [
+            'https://www.googleapis.com/auth/script.projects',
+            'https://www.googleapis.com/auth/script.deployments',
+            'https://www.googleapis.com/auth/script.webapp.deploy'])
+        self.assertEqual(params['code_challenge_method'], ['S256'])
+        self.assertNotIn('client_secret', params)
+
     def test_oauth(self):
         uri = 'http://127.0.0.1:51000/'
         self.assertEqual(parse_response(uri+'?code=sample&state=abc', uri, 'abc'), 'sample')
