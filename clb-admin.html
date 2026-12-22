@@ -79,6 +79,27 @@
         </div>
     </div>
 
+    <script src="van-bang.js"></script>
+    <div class="modal-overlay" id="certModal" aria-hidden="true">
+        <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="certTitle">
+            <button class="modal-x" data-close="certModal" aria-label="Đóng">&times;</button>
+            <h3 id="certTitle">Văn bằng thi thăng cấp đai</h3>
+            <form id="certForm">
+                <fieldset class="form-grid" id="certFields">
+                    <label>Ngày thi<input class="input" type="date" id="certDate" required data-autofocus></label>
+                    <label>Tên đợt thi<input class="input" id="certExam" maxlength="100" required placeholder="Ví dụ: Thăng đai đợt 1"></label>
+                    <label class="full">Tên tệp hoặc thư mục<input class="input" id="certName" maxlength="180" required placeholder="Ví dụ: Nguyễn Văn An – Đai vàng hoặc Cả đợt 1"></label>
+                    <label class="full">Liên kết Google Drive<input class="input" id="certUrl" type="url" maxlength="2048" required placeholder="https://drive.google.com/…"></label>
+                    <div class="full sub">Tải văn bằng lên Drive của CLB, chọn tệp hoặc thư mục → Chia sẻ → Sao chép đường liên kết. Cấp quyền xem trên Drive cho đúng người. Hệ thống chỉ lưu liên kết.</div>
+                    <button class="btn btn-primary">Lưu liên kết</button>
+                </fieldset>
+            </form>
+            <p id="certStatus" role="status"></p>
+            <input class="input" id="certSearch" type="search" placeholder="Tìm đợt thi, ngày thi hoặc tên tài liệu" aria-label="Tìm văn bằng">
+            <div id="certList"></div>
+        </div>
+    </div>
+
     <script src="clb-config.js"></script>
     <script src="chuong-trinh.js"></script>
     <script src="clb-common.js"></script>
@@ -88,6 +109,7 @@
         const app = $('app'), id = CLB.clubId();
         let club = null, token = null, fields = [], rows = [], map = null;
         let ui = { q: '', belt: '', all: false }, editing = null, deleting = null, grading = null, gradeTicks = new Set(), busy = false;
+        const certificates = setupCertificates(api);
         const COMPACT = ['stt', 'name', 'dharma', 'birth', 'belt', 'pct', 'gender', 'register', 'note'];
 
         // ===================== ĐĂNG NHẬP =====================
@@ -150,7 +172,7 @@
         }
 
         function logout(message) {
-            CLB.session.clear(id); token = null; rows = []; ['formModal', 'gradeModal', 'delModal', 'trashModal'].forEach(m => $(m).classList.contains('open') && CLB.closeModal(m));
+            certificates.clear(); CLB.session.clear(id); token = null; rows = []; ['formModal', 'gradeModal', 'delModal', 'trashModal'].forEach(m => $(m).classList.contains('open') && CLB.closeModal(m));
             showLogin(message);
         }
         $('btnLogout').onclick = () => logout();
@@ -200,6 +222,7 @@
                         <div><h1 class="page-title">${CLB.esc(club.name)}</h1><div class="sub"><b>${total}</b> võ sinh · tiến độ trung bình <b>${avg}%</b></div></div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap">
                             <button class="btn btn-primary" id="btnAdd">➕ Thêm võ sinh</button>
+                            <button class="btn" id="btnCert">🎓 Văn bằng</button>
                             <button class="btn" id="btnTrash">♻️ Thùng rác</button>
                             <button class="btn" id="btnReload">🔄 Tải lại</button>
                         </div>
@@ -215,6 +238,7 @@
                     <div class="sub" id="count" style="margin-top:10px"></div>
                 </div>`;
             $('btnAdd').onclick = () => openForm(null);
+            $("btnCert").onclick = certificates.open;
             $('btnTrash').onclick = openTrash;
             $('btnReload').onclick = () => loadList();
             $('q').oninput = CLB.debounce(e => { ui.q = e.target.value; renderRows(); }, 120);

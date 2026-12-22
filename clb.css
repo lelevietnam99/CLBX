@@ -188,3 +188,12 @@ ol.lessons li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .embed .topbar { display: none; }
 .embed .container { padding-top: 14px; }
 .embed a[href="index.html"] { display: none !important; }
+
+#certFields { border: 0; min-width: 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+#certFields label { min-width: 0; font-weight: 600; }
+#certFields input { margin-top: 6px; }
+#certStatus { margin: 12px 0; color: var(--primary); overflow-wrap: anywhere; }
+#certList details { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+#certList summary { cursor: pointer; color: var(--primary); font-weight: 700; }
+#certList .cert-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+#certList .cert-row span { flex: 1 1 160px; min-width: 0; }

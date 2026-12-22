@@ -103,6 +103,8 @@ function doPost(e) {
       case "update": return json_(adminUpdate_(req));
       case "delete": return json_(adminDelete_(req));
       case "grade": return json_(adminGrade_(req));
+      case "certList": case "certAdd": case "certRemove":
+        return json_(certificates_(req));
       case "trash": return json_(adminTrash_(req));
       case "restore": return json_(adminRestore_(req));
       case "sa_clubs": return json_(superClubs_(req));
@@ -876,4 +878,58 @@ function superLog_(req) {
   return { ok: true, items: readLogs_(limit).map(function (l) {
     return { time: l.time, clubId: l.clubId, clubName: l.clubName, action: l.action, student: l.student, status: l.status };
   }) };
+}
+
+// Chỉ lưu liên kết. Tệp và quyền xem do CLB quản lý trên Google Drive.
+function certificateUrl_(url) {
+  return typeof url === "string" && url.length <= 2048 &&
+    /^https:\/\/drive\.google\.com\/(?:file\/d\/[\w-]+(?:\/(?:view|preview|edit))?|drive\/(?:u\/\d+\/)?folders\/[\w-]+|open\?id=[\w-]+)\/?(?:[?#&][^\s<>"'\\]*)?$/.test(url);
+}
+
+function certificates_(req) {
+  var club = requireClub_(req.token);
+  var item;
+  if (req.action === "certAdd") {
+    var date = String(req.date || "");
+    var exam = String(req.exam || "").trim().replace(/\s+/g, " ");
+    var name = String(req.name || "").trim();
+    var url = String(req.url || "").trim();
+    if (!/^\d{4}-\d\d-\d\d$/.test(date) || isNaN(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date || !exam || exam.length > 100 || !name || name.length > 180)
+      throw new AppError("INVALID", "Kiểm tra ngày thi, tên đợt và tên tài liệu.");
+    if (!certificateUrl_(url)) throw new AppError("INVALID", "Hãy dán liên kết chia sẻ tệp hoặc thư mục từ Google Drive.");
+    item = { id: Utilities.getUuid(), date: date, exam: exam, name: name, url: url };
+  }
+
+  return withLock_(function () {
+    var ss = open_(), tab = "VAN_BANG_CLB", sh = ss.getSheetByName(tab);
+    var header = ["STT CLB", "Liên kết văn bằng (JSON)"];
+    if (!sh && item) {
+      sh = ss.insertSheet(tab);
+      sh.appendRow(header);
+      sh.hideSheet();
+    }
+    var rows = sh ? sh.getDataRange().getValues() : [];
+    if (sh && (!rows.length || rows[0][0] !== header[0] || rows[0][1] !== header[1]))
+      throw new AppError("CONFIG", "Tab VAN_BANG_CLB không đúng cấu trúc. Hãy liên hệ quản trị tổng.");
+    var items = [];
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) !== String(club.id)) continue;
+      var saved = JSON.parse(rows[i][1]);
+      if (req.action === "certRemove" && saved.id === req.linkId) {
+        sh.deleteRow(i + 1);
+        SpreadsheetApp.flush();
+        return { ok: true };
+      }
+      if (item && saved.date === item.date && saved.exam === item.exam && saved.url === item.url)
+        throw new AppError("INVALID", "Liên kết đã có trong đợt thi này.");
+      if (certificateUrl_(saved.url)) items.push(saved);
+    }
+    if (req.action === "certList") return { ok: true, items: items };
+    if (!item) throw new AppError("MISSING", "Không tìm thấy liên kết trong CLB này.");
+    // JSON giữ nguyên chuỗi người dùng nhập, kể cả tên bắt đầu bằng dấu bằng.
+    sh.appendRow([club.id, JSON.stringify(item)]);
+    SpreadsheetApp.flush();
+    return { ok: true, item: item };
+  });
 }

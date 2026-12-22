@@ -69,3 +69,22 @@ Lưu ý:
 - Mỗi CLB dùng **một mật khẩu chung** (chưa có tài khoản riêng từng người). Ai biết mật khẩu thì quản lý được CLB đó; nhật ký ghi theo CLB, không ghi tên người.
 - Người có quyền **chỉnh sửa** file Google Sheets vẫn sửa trực tiếp được (hệ thống cố ý không chặn chủ file). Vì vậy bước 7 ở trên là bắt buộc.
 - Trang xem công khai vẫn hiển thị họ tên, pháp danh, cấp đai, tiến độ và ảnh của võ sinh (giống Dashboard hiện tại). Muốn ẩn thêm cột nào, sửa hằng số `PUBLIC_HIDDEN_ROLES` trong `Code.gs`.
+
+## Kho văn bằng thi thăng cấp đai
+
+### Dành cho quản lý CLB
+
+1. Trên Google Drive của CLB, tạo thư mục cho từng đợt thi và tải văn bằng vào đó. CLB tự quản lý dung lượng, tệp và quyền truy cập.
+2. Chọn thư mục của cả đợt hoặc một tệp riêng → **Chia sẻ**. Nên giữ chế độ **Bị hạn chế**, thêm tài khoản Google của người cần xem rồi chọn **Sao chép đường liên kết**.
+3. Đăng nhập **Quản lý CLB → 🎓 Văn bằng**. Nhập ngày thi, tên đợt thi, tên tệp hoặc thư mục và dán liên kết. Bấm **Lưu liên kết**.
+4. Kho nhóm theo ngày và tên đợt. Bấm **+ Thêm vào đợt này** để thêm liên kết khác. Nếu đã lưu cả thư mục, các tệp bổ sung trong thư mục sẽ có sẵn khi mở Drive mà không cần cập nhật kho.
+5. Tìm theo ngày (DD/MM/YYYY), tên đợt hoặc tên tài liệu đã nhập. Bấm **Mở Drive** để xem. Nếu Google báo thiếu quyền, kiểm tra tài khoản đang đăng nhập và liên hệ người sở hữu tệp.
+6. **Gỡ** chỉ bỏ liên kết trong kho. Tệp, thư mục và quyền chia sẻ trên Drive vẫn giữ nguyên. Để thay liên kết, thêm liên kết mới rồi gỡ liên kết cũ.
+
+### Cập nhật hệ thống
+
+- Cập nhật `apps-script/clb-api/Code.gs` trong dự án Apps Script CLB API. Vào **Triển khai → Quản lý các bản triển khai → Chỉnh sửa → Phiên bản mới → Triển khai** để giữ URL hiện tại. Không cần cấp quyền Drive cho API.
+- Đưa `clb-admin.html`, `van-bang.js` và `clb.css` lên GitHub Pages của CLBX cùng nhau.
+- Cập nhật `TONGHOPX/apps-script/Code.gs` để bảng tổng hợp bỏ qua tab hệ thống mới khi quét các CLB.
+- Lần lưu đầu tạo tab ẩn `VAN_BANG_CLB` trong Google Sheets hiện có. Tab lưu mã CLB, ngày thi, tên đợt, tên tài liệu và liên kết. Không dùng tên này cho tab CLB, không cấp lại mã STT cũ cho CLB khác. Tab ẩn không phải cơ chế bảo mật. Giới hạn người có quyền xem bảng tính gốc.
+- Hệ thống kiểm tra dạng liên kết chia sẻ Google Drive, không truy cập nội dung hay xác minh chủ sở hữu. Hãy thử một thư mục mẫu với tài khoản được cấp quyền trước khi nhập hồ sơ thật.
