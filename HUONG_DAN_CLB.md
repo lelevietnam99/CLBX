@@ -88,3 +88,17 @@ Lưu ý:
 - Cập nhật `TONGHOPX/apps-script/Code.gs` để bảng tổng hợp bỏ qua tab hệ thống mới khi quét các CLB.
 - Lần lưu đầu tạo tab ẩn `VAN_BANG_CLB` trong Google Sheets hiện có. Tab lưu mã CLB, ngày thi, tên đợt, tên tài liệu và liên kết. Không dùng tên này cho tab CLB, không cấp lại mã STT cũ cho CLB khác. Tab ẩn không phải cơ chế bảo mật. Giới hạn người có quyền xem bảng tính gốc.
 - Hệ thống kiểm tra dạng liên kết chia sẻ Google Drive, không truy cập nội dung hay xác minh chủ sở hữu. Hãy thử một thư mục mẫu với tài khoản được cấp quyền trước khi nhập hồ sơ thật.
+
+## Đồng bộ từ máy cá nhân bằng Google clasp
+
+Công cụ [dong-bo.mjs](tools/dong-bo.mjs) đọc mã trên nhánh main của hai kho công khai. Mỗi lần chạy, công cụ kiểm tra hai dự án rồi chờ bạn xác nhận trước khi lưu và triển khai. Công cụ không chạy nền, không gọi các hàm nghiệp vụ như khoiTao hay rebuildCache.
+
+1. Cài [Node.js LTS](https://nodejs.org/) phiên bản 22 trở lên kèm npm. Bật [Google Apps Script API](https://script.google.com/home/usersettings) cho tài khoản có quyền quản lý cả hai bản triển khai.
+2. Tải [tệp đồng bộ](https://github.com/lelevietnam99/CLBX/blob/main/tools/dong-bo.mjs) bằng nút **Download raw file**. Mở Terminal trong thư mục vừa tải. Xem mã trước khi chạy.
+3. Chạy `node dong-bo.mjs --check`. Dán lần lượt liên kết trình chỉnh sửa của **DỰ ÁN X** và **API CLB** khi được hỏi. Đăng nhập Google khi clasp mở trình duyệt. Lần này công cụ chỉ kiểm tra, chưa ghi lên Apps Script.
+4. Nếu kiểm tra thành công, đóng các cửa sổ đang chỉnh sửa mã. Chạy `node dong-bo.mjs`, kiểm tra danh sách và gõ `CAP NHAT` khi muốn triển khai. Sau đó kiểm tra kho văn bằng bằng một liên kết mẫu. Những lần sau chỉ cần chạy lại lệnh này. Dùng `--login` để xác thực lại.
+5. Bản sao trước khi ghi nằm trong thư mục cá nhân `.pqq-dong-bo` với đuôi `.backup.json`. Để quay về phiên bản chạy trước, vào Quản lý các bản triển khai, sửa bản hiện tại, chọn số phiên bản cũ đã hiển thị khi kiểm tra và triển khai. Thao tác này không đổi bản nháp.
+
+**Bảo mật.** Phạm vi OAuth của Google cho phép quản lý mã và bản triển khai của các dự án tài khoản có quyền truy cập. Công cụ nhắm tới hai bản triển khai đang dùng cho trang web. Bảo vệ toàn bộ thư mục `.pqq-dong-bo` vì có thông tin đăng nhập và bản sao mã. Không gửi thư mục này hoặc mã xác thực qua chat. Thu hồi quyền clasp trong tài khoản Google khi ngừng sử dụng. Không chạy nếu bạn không tin cậy mã trên hai nhánh main.
+
+**Khi có lỗi.** Google cập nhật toàn bộ dự án trong một yêu cầu. Công cụ đọc lại các tệp và giữ nội dung tệp khác, kiểm tra bản nháp và dừng nếu phát hiện mã khác bản gốc đã biết. Nếu có khác biệt, hãy đối chiếu thủ công. Hai dự án được triển khai lần lượt, nếu dự án thứ hai lỗi thì dự án thứ nhất có thể đã cập nhật. Không sửa song song khi đang đồng bộ.
