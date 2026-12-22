@@ -9,7 +9,7 @@ on:
         default: check
   push:
     branches: [main]
-    paths: [apps-script/clb-api/Code.gs]
+    paths: [apps-script/clb-api/Code.gs, tools/sync_apps.py, tools/setup_google.py, tests/test_sync_apps.py, .github/workflows/apps-script.yml]
   schedule:
     - cron: "17,47 * * * *"
 
@@ -19,7 +19,22 @@ concurrency:
   group: apps-script-production
   cancel-in-progress: false
 jobs:
+  test:
+    if: github.event_name != 'schedule' || vars.PQQ_AUTO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kiểm thử với dữ liệu giả, không cần OAuth
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tools tests
+          for f in tools/sync_apps.py tools/setup_google.py tests/test_sync_apps.py; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_SHA" > "$f"
+          done
+      - run: python3 -B -m unittest discover -s tests
   sync:
+    needs: test
     if: github.repository == 'lelevietnam99/CLBX' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.PQQ_AUTO == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
