@@ -7,16 +7,16 @@ Chỉ cần trình duyệt. GitHub chạy Python, không cần cài Node.js ho�
 Bạn cần bật Apps Script API cho tài khoản và dự án PQQ-AUTOMATION, tạo OAuth Client loại Desktop application, thêm tài khoản quản lý cả hai bản triển khai vào Test users nếu đang ở Testing. Đổi tên tệp JSON tải từ Google thành `credentials.json`.
 
 1. Mở [Cloud Shell](https://shell.cloud.google.com/) bằng tài khoản của bạn. Vào dấu **⋮** của terminal → **Upload** hoặc **Importer**, tải `credentials.json` vào thư mục chính. Không tải lên kho mã.
-2. Xem [mã xác thực](https://github.com/lelevietnam99/CLBX/blob/ee9c27742eda5d60719bab4849dbbfb3327d46c3/tools/setup_google.py). Chạy lần lượt các lệnh sau trong Cloud Shell.
+2. Xem [mã xác thực](https://github.com/lelevietnam99/CLBX/blob/2a09886f78d43eeff1a53f8fb3308d9c79320a34/tools/setup_google.py). Chạy lần lượt các lệnh sau trong Cloud Shell.
 
 ```bash
 cd ~
-curl -fsSL https://raw.githubusercontent.com/lelevietnam99/CLBX/ee9c27742eda5d60719bab4849dbbfb3327d46c3/tools/setup_google.py -o pqq-setup.py
-echo 'cb9228f32cb152380c99017dc54313a981315b7ab9afecf4e6d5392b9c315455  pqq-setup.py' | sha256sum -c - && python3 pqq-setup.py
+curl -fsSL https://raw.githubusercontent.com/lelevietnam99/CLBX/2a09886f78d43eeff1a53f8fb3308d9c79320a34/tools/setup_google.py -o pqq-setup.py
+echo '9f55c3b8cca73a22c9ab01106fad684e3b94b81f921dfce46cb26e308e482b33  pqq-setup.py' | sha256sum -c - && python3 pqq-setup.py
 ```
 
 3. Khi được hỏi, dán liên kết trang chỉnh sửa **DỰ ÁN X** trước và **API CLB** sau. Nhấn Enter sau mỗi liên kết.
-4. Mở đường dẫn Google do chương trình hiển thị, chọn tài khoản thử nghiệm và xem quyền. Chương trình cần quyền quản lý mã và bản triển khai Apps Script, có thể áp dụng cho các dự án khác mà tài khoản truy cập được. Chỉ tiếp tục khi bạn tin tưởng ứng dụng và người có quyền sửa workflow.
+4. Mở tệp PQQ-LOGIN-…txt vừa tải bằng Notepad. Nếu chưa tải được, dùng menu Download của Cloud Shell với tên tệp hiển thị. Nhấn Ctrl+A rồi Ctrl+C, dán vào thanh địa chỉ tab mới và nhấn Enter. Kiểm tra tên miền accounts.google.com, chọn tài khoản thử nghiệm và xem quyền. Chương trình cần quyền quản lý mã và bản triển khai Apps Script, có thể áp dụng cho các dự án khác mà tài khoản truy cập được. Chỉ tiếp tục khi bạn tin tưởng ứng dụng và người có quyền sửa workflow.
 5. Sau khi đồng ý, trình duyệt chuyển tới địa chỉ bắt đầu bằng `http://127.0.0.1:`. Nếu báo không kết nối được tại địa chỉ này, đó là điều dự kiến vì chương trình chạy trên Cloud Shell. Sao chép toàn bộ địa chỉ đó (Ctrl+L, Ctrl+C), trở về đúng terminal đang chờ và dán vào lời nhắc ẩn, nhấn Enter. Nếu terminal đã thoát về dấu $ thì không dán, hãy chạy lại. Không gửi URL này cho ai.
 6. Cloud Shell tạo và tải xuống tệp `PQQ_GOOGLE-…txt`. Nếu chưa tải được, dùng **⋮ → Download** và nhập tên tệp vừa hiện. Tệp chứa thông tin đăng nhập dạng Base64, không được mã hóa.
 
