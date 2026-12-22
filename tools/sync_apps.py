@@ -40,7 +40,19 @@ def request(url, method='GET', data=None, token=None, raw=False):
         with build_opener(NoRedirect).open(Request(url, data, headers, method=method), timeout=45) as r:
             return r.read().decode() if raw else json.load(r)
     except HTTPError as e:
-        raise Stop(f'{urlsplit(url).hostname} HTTP {e.code}. Kiểm tra quyền, ID và hạn OAuth.') from None
+        # Only report fixed categories. Google errors may include private source or IDs.
+        detail = e.read(16384).lower()
+        category = next((msg for key, msg in (
+            (b'invalid_grant', 'Cần xác thực lại OAuth'),
+            (b'permission', 'Kiểm tra quyền'),
+            (b'syntax', 'Lỗi cú pháp'),
+            (b'version limit', 'Giới hạn phiên bản'),
+            (b'manifest', 'Lỗi manifest'),
+            (b'quota', 'Hạn mức'),
+            (b'rate limit', 'Giới hạn tần suất'),
+            (b'invalid argument', 'Tham số không hợp lệ'),
+        ) if key in detail), 'Kiểm tra cấu hình')
+        raise Stop(f'{urlsplit(url).hostname} HTTP {e.code}. {category}.') from None
 
 
 def sources(repo, path):
@@ -82,7 +94,10 @@ def plan(repo, script_id, token):
     route = '/deployments/' + deploy_id
 
     def api(endpoint, method='GET', body=None):
-        return request(root + endpoint, method, body, token)
+        try:
+            return request(root + endpoint, method, body, token)
+        except Stop as e:
+            raise Stop(f"{repo} {method} {endpoint.split('/')[1].split('?')[0]} — {e}") from None
 
     def config():
         return api(route)['deploymentConfig']
@@ -102,9 +117,9 @@ def plan(repo, script_id, token):
     require(signature(merge(live, name, new, old)) == expected, 'Có tệp khác chưa triển khai.')
     require(signature(files) in (signature(live), expected), 'Có bản nháp chưa triển khai.')
     if signature(live) == expected:
-        print(repo, 'đã đồng bộ, phiên bản', number)
+        print('::notice::', repo, 'đã đồng bộ, phiên bản', number)
         return None
-    print(repo, 'cần cập nhật', name + '.gs', '— phiên bản để khôi phục:', number)
+    print('::notice::', repo, 'đã lưu bản nháp' if signature(files) == expected else 'cần cập nhật', name + '.gs', '— phiên bản để khôi phục:', number)
 
     def deploy():
         require(config() == cfg and signature(api('/content')['files']) == signature(files),
@@ -117,7 +132,7 @@ def plan(repo, script_id, token):
                 'Phiên bản hoặc cấu hình đã thay đổi.')
         api(route, 'PUT', {'deploymentConfig': dict(cfg, versionNumber=version)})
         require(config()['versionNumber'] == version, 'Chưa xác nhận được triển khai.')
-        print(repo, 'đã triển khai phiên bản', version)
+        print('::notice::', repo, 'đã triển khai phiên bản', version)
 
     return deploy
 
@@ -144,6 +159,8 @@ if __name__ == '__main__':
     try:
         main()
     except Stop as e:
-        sys.exit(str(e))
+        print('::error::' + str(e))
+        sys.exit(1)
     except Exception as e:
-        sys.exit('Đã dừng để bảo vệ thông tin riêng tư. Lỗi ' + type(e).__name__)
+        print('::error::Đã dừng. Lỗi ' + type(e).__name__)
+        sys.exit(1)
