@@ -1,0 +1,36 @@
+name: Apps Script
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Kiểm tra hoặc triển khai cả hai dự án"
+        type: choice
+        options: [check, deploy]
+        default: check
+  push:
+    branches: [main]
+    paths: [apps-script/clb-api/Code.gs]
+  schedule:
+    - cron: "17,47 * * * *"
+
+permissions:
+  contents: read
+concurrency:
+  group: apps-script-production
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.repository == 'lelevietnam99/CLBX' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.PQQ_AUTO == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Lấy công cụ đúng phiên bản
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/tools/sync_apps.py?ref=$GITHUB_SHA" > sync_apps.py
+      - name: Kiểm tra và đồng bộ
+        env:
+          PQQ_GOOGLE: ${{ secrets.PQQ_GOOGLE }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'deploy' }}
+        run: python3 -I sync_apps.py
