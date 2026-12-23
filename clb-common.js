@@ -72,6 +72,7 @@
         { key: 'Họ và tên', role: 'name', type: 'text' }, { key: 'Pháp Danh', role: 'dharma', type: 'text' }, { key: 'Năm sinh', role: 'birth', type: 'date' },
         { key: 'Cấp đai hiện tại', role: 'belt', type: 'belt' }, { key: 'Tỷ lệ hoàn thành (%)', role: 'pct', type: 'progress' }, { key: 'Ngày cập nhật', role: 'updated', type: 'progress' },
         { key: 'Giới tính', role: 'gender', type: 'select' }, { key: 'Đăng ký thi thăng đai', role: 'register', type: 'checkbox' },
+        { key: 'LINK ẢNH LIÊN ĐOÀN', role: 'federationPhoto', type: 'url' },
         { key: 'LINK ẢNH ĐẠI DIỆN', role: 'photo', type: 'url' }, { key: 'Link profile', role: 'link', type: 'url' }
     ];
     // Thông tin CLB (tên, khu vực) theo STT từ data.json; null nếu file chưa có trường clubId (bản cũ) hoặc CLB chưa có võ sinh.
@@ -89,7 +90,7 @@
             values: {
                 'Họ và tên': x.name, 'Pháp Danh': x.dharma || '', 'Năm sinh': clean(x.birthYear, 'Trống'), 'Cấp đai hiện tại': clean(x.belt, 'Chưa cập nhật'),
                 'Tỷ lệ hoàn thành (%)': Number(x.pct) || 0, 'Ngày cập nhật': x.updated || '', 'Giới tính': clean(x.gender, 'Chưa rõ'),
-                'Đăng ký thi thăng đai': x.register === true, 'LINK ẢNH ĐẠI DIỆN': x.photo || '', 'Link profile': x.profile || ''
+                'Đăng ký thi thăng đai': x.register === true, 'LINK ẢNH LIÊN ĐOÀN': x.federationPhoto || '', 'LINK ẢNH ĐẠI DIỆN': x.photo || '', 'Link profile': x.profile || ''
             }
         }));
         return { ok: true, club, fields: STATIC_FIELDS, rows, generatedAt: json.updatedAt, source: 'static', partial: true };
@@ -119,11 +120,38 @@
         if (!src) return `<span class="${cls} avatar-empty">${initial}</span>`;
         return `<img class="${cls}" src="${CLB.esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="${initial}">`;
     };
+    CLB.federationPhotoSrc = function (value, width) {
+      var s = String(value || "").trim();
+      var match = s.match(/^https:\/\/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([-\w]{20,})(?:\/(?:view|preview|edit)?)?(?:[?#][^\s]*)?$/i);
+      if (!match && /^https:\/\/drive\.google\.com\/(?:open|uc|thumbnail)\?\S+$/i.test(s)) {
+        match = s.match(/[?&]id=([-\w]{20,})(?:[&#]|$)/);
+      }
+      if (!match) return "";
+      var key = s.match(/[?&]resourcekey=([-\w]+)(?:[&#]|$)/i);
+      return "https://drive.google.com/thumbnail?id=" + match[1] + "&sz=w" + width + (key ? "&resourcekey=" + key[1] : "");
+    };
+    CLB.federationAvatar = function (link, width) {
+        const src = CLB.federationPhotoSrc(link, width);
+        if (!src) return '<span class="avatar photo-warning">Link không hợp lệ</span>';
+        return `<img class="avatar federation" src="${CLB.esc(src)}" alt="Ảnh liên đoàn" referrerpolicy="no-referrer" loading="lazy">`;
+    };
+    CLB.portraits = function (name, link, federation, width) {
+        const avatar = CLB.avatar(name, link, width);
+        if (!federation) return avatar;
+        return `<div class="photo-pair"><figure>${avatar}<figcaption>Đại diện</figcaption></figure>
+            <figure>${CLB.federationAvatar(federation, width)}<figcaption>Liên đoàn</figcaption></figure></div>`;
+    };
     // Ảnh lỗi (link sai, chưa chia sẻ công khai...) -> thay bằng chữ cái đầu của tên
     document.addEventListener('error', function (e) {
         const img = e.target;
         if (img && img.tagName === 'IMG' && img.classList.contains('avatar')) {
             const span = document.createElement('span');
+            if (img.classList.contains('federation')) {
+                span.className = 'avatar photo-warning';
+                span.textContent = img.closest('#formFields') ? 'Không tải được ảnh. Kiểm tra link và quyền xem.' : 'Lỗi ảnh';
+                img.replaceWith(span);
+                return;
+            }
             span.className = img.className + ' avatar-empty';
             span.textContent = img.dataset.initial || '?';
             img.replaceWith(span);

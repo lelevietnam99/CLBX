@@ -106,3 +106,11 @@ Công cụ [dong-bo.mjs](tools/dong-bo.mjs) đọc mã trên nhánh main của h
 **Bảo mật.** Phạm vi OAuth của Google cho phép quản lý mã và bản triển khai của các dự án tài khoản có quyền truy cập. Công cụ nhắm tới hai bản triển khai đang dùng cho trang web. Bảo vệ toàn bộ thư mục `.pqq-dong-bo` vì có thông tin đăng nhập và bản sao mã. Không gửi thư mục này hoặc mã xác thực qua chat. Thu hồi quyền clasp trong tài khoản Google khi ngừng sử dụng. Không chạy nếu bạn không tin cậy mã trên hai nhánh main.
 
 **Khi có lỗi.** Google cập nhật toàn bộ dự án trong một yêu cầu. Công cụ đọc lại các tệp và giữ nội dung tệp khác, kiểm tra bản nháp và dừng nếu phát hiện mã khác bản gốc đã biết. Nếu có khác biệt, hãy đối chiếu thủ công. Hai dự án được triển khai lần lượt, nếu dự án thứ hai lỗi thì dự án thứ nhất có thể đã cập nhật. Không sửa song song khi đang đồng bộ.
+
+## Ảnh liên đoàn của võ sinh
+
+Trong **Quản lý CLB**, chọn **Thêm võ sinh** hoặc **Sửa**. Dán liên kết chia sẻ của một tệp ảnh Google Drive vào ô **LINK ẢNH LIÊN ĐOÀN** cạnh ảnh đại diện. Kiểm tra ảnh xem trước rồi bấm **Lưu**. Xóa link và lưu để bỏ ảnh liên đoàn khỏi hồ sơ. Tệp gốc vẫn ở Drive.
+
+Chỉ dùng ảnh được phép công bố. Trang CLB và bảng tổng hợp hiển thị công khai, đường dẫn ảnh có thể được lưu trong dữ liệu công khai trên GitHub. Với võ sinh nhỏ tuổi, hãy có sự đồng ý của phụ huynh hoặc người giám hộ. Kiểm tra quyền xem tệp bằng cửa sổ ẩn danh. Link thư mục không dùng được.
+
+Khi quản lý mở danh sách, hệ thống tự thêm cột **LINK ẢNH LIÊN ĐOÀN** ở cuối tab nếu thiếu. Không cần sửa cột cấp đai liên đoàn. Trang CLB lấy ảnh khi tải dữ liệu mới. Dashboard tổng nhận ảnh ở lần làm mới dữ liệu tiếp theo hoặc khi quản trị viên bấm **Cập nhật dữ liệu ngay** trên trang admin của TONGHOPX.

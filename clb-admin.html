@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Quản lý CLB - Phật Quang Quyền</title>
-    <link rel="stylesheet" href="clb.css">
+    <link rel="stylesheet" href="clb.css?v=photos2">
 </head>
 <body>
     <header class="topbar">
@@ -102,7 +102,7 @@
 
     <script src="clb-config.js"></script>
     <script src="chuong-trinh.js"></script>
-    <script src="clb-common.js"></script>
+    <script src="clb-common.js?v=photos2"></script>
     <script>
     (function () {
         const $ = id => document.getElementById(id);
@@ -272,7 +272,7 @@
             });
             $('rows').innerHTML = list.length ? list.map((r, n) => `<tr data-id="${CLB.esc(r.id)}">
                 <td class="num">${n + 1}</td>
-                <td>${CLB.avatar(val(r, 'name'), val(r, 'photo'), 160)}</td>
+                <td>${CLB.portraits(val(r, 'name'), val(r, 'photo'), val(r, 'federationPhoto'), 160)}</td>
                 ${cols.map(f => `<td class="${f.type === 'textarea' || f.type === 'progress' ? 'wrap ' : ''}${f.role === 'name' ? 'namecell ' : 'hide-sm '}${f.role === 'dharma' ? 'mid ' : ''}${['belt', 'birth', 'gender', 'register', 'pct', 'stt', 'updated'].includes(f.role) ? 'nw' : ''}">${cellHtml(f, r)}${f.role === 'name' ? mobileMeta(r) : ''}</td>`).join('')}
                 <td class="act">${actionBtns(r)}</td></tr>`).join('')
                 : `<tr><td colspan="${cols.length + 3}"><div class="state" style="padding:28px">${rows.length ? 'Không có võ sinh phù hợp.' : 'CLB chưa có võ sinh nào. Bấm “Thêm võ sinh” để bắt đầu.'}</div></td></tr>`;
@@ -302,7 +302,11 @@
             }
             if (f.type === 'progress') return `<div class="full">${label}<div class="readonly-box">${CLB.esc(f.role === 'pct' ? (row ? row.pct + '%' : '0%') : (v || '(chưa có)'))}</div><div class="hint">Cập nhật bằng nút 📋 Chấm tiến độ.</div></div>`;
             if (f.type === 'auto' || f.type === 'readonly') return `<div>${label}<input class="input" readonly value="${CLB.esc(row ? v : (f.role === 'unit' ? club.name : '(tự động)'))}"></div>`;
-            if (f.type === 'url' && f.role === 'photo') return `<div class="full">${label}<div class="with-photo"><div><input ${attr} type="text" inputmode="url" placeholder="https://drive.google.com/file/d/.../view" value="${CLB.esc(v)}"><div class="hint">Dán link ảnh trên Google Drive (đã chia sẻ “Bất kỳ ai có đường liên kết”). Ảnh hiển thị trọn khung, không bị cắt.</div></div><div id="photoPreview">${CLB.avatar(row ? val(row, 'name') : '?', v, 240)}</div></div></div>`;
+            if (['photo', 'federationPhoto'].includes(f.role)) {
+                return `<div class="photo-input">${label}
+                    <input ${attr} type="text" inputmode="url" placeholder="https://drive.google.com/file/d/…" value="${CLB.esc(v)}">
+                    <div class="photo-preview" aria-live="polite"></div></div>`;
+            }
             if (f.type === 'url') return `<div>${label}<input ${attr} type="text" inputmode="url" placeholder="https://..." value="${CLB.esc(v)}"></div>`;
             if (f.type === 'date') return `<div>${label}<input ${attr} type="text" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" value="${CLB.esc(v)}"><div class="hint">Ngày/tháng/năm, hoặc chỉ ghi năm sinh (vd 2012).</div></div>`;
             const mode = f.role === 'height' || f.role === 'weight' ? ' inputmode="decimal"' : '';
@@ -329,15 +333,32 @@
             editing = row;
             $('formTitle').textContent = row ? '✏️ Sửa: ' + val(row, 'name') : '➕ Thêm võ sinh mới';
             const editable = fields.filter(f => !['auto', 'readonly', 'progress'].includes(f.type));
-            $('formFields').innerHTML = editable.map(f => control(f, row, !row)).join('') + infoBlock(row);
+            const photos = [map.byRole.photo, map.byRole.federationPhoto].filter(Boolean);
+            const photoGroup = photos.length ? `<div class="full photo-fields">
+                ${photos.map(f => control(f, row, !row)).join('')}
+                <div class="full hint">Dán liên kết đến từng tệp ảnh trên Drive. Ảnh sẽ hiện trên trang công khai. Chỉ dùng ảnh được phép công bố và có quyền xem “Bất kỳ ai có đường liên kết”.</div>
+            </div>` : '';
+            $('formFields').innerHTML = editable.map(f => photos.includes(f)
+                ? (f === photos[0] ? photoGroup : '') : control(f, row, !row)).join('') + infoBlock(row);
             $('formErr').hidden = true;
             const first = $('formFields').querySelector('[data-type="text"]'); if (first) first.setAttribute('data-autofocus', '');
             // Xem trước ảnh khi dán link
-            const photoField = map.byRole.photo;
-            if (photoField) {
-                const input = $('formFields').querySelector(`[data-key="${CSS.escape(photoField.key)}"]`);
-                if (input) input.addEventListener('input', CLB.debounce(() => { $('photoPreview').innerHTML = CLB.avatar(row ? val(row, 'name') : '?', input.value, 240); }, 400));
-            }
+            photos.forEach(f => {
+                const input = $('formFields').querySelector(`[data-key="${CSS.escape(f.key)}"]`);
+                const preview = input.nextElementSibling;
+                const render = () => {
+                    const link = input.value.trim();
+                    preview.innerHTML = !link ? '<span class="avatar no-photo">Chưa có ảnh</span>'
+                        : f.role === 'federationPhoto' ? CLB.federationAvatar(link, 320)
+                        : CLB.avatar(row ? val(row, 'name') : '?', link, 320);
+                };
+                render();
+                input.addEventListener('input', CLB.debounce(render, 250));
+                if (f.role === 'federationPhoto') input.addEventListener('input', () => {
+                    const link = input.value.trim();
+                    input.setCustomValidity(link && !CLB.federationPhotoSrc(link, 160) ? 'Hãy dán liên kết đến một tệp ảnh Google Drive.' : '');
+                });
+            });
             CLB.openModal('formModal');
         }
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Câu lạc bộ - Phật Quang Quyền</title>
-    <link rel="stylesheet" href="clb.css">
+    <link rel="stylesheet" href="clb.css?v=photos2">
 </head>
 <body>
     <header class="topbar">
@@ -40,7 +40,7 @@
 
     <script src="clb-config.js"></script>
     <script src="chuong-trinh.js"></script>
-    <script src="clb-common.js"></script>
+    <script src="clb-common.js?v=photos2"></script>
     <script>
     (function () {
         const $ = id => document.getElementById(id);
@@ -176,7 +176,7 @@
                 const nm = s.name, dh = CLB.val(map, s.r, 'dharma'), up = CLB.val(map, s.r, 'updated');
                 return `<tr class="clickable" data-i="${s.i}" tabindex="0">
                     <td class="num">${n + 1}</td>
-                    <td>${CLB.avatar(nm, CLB.val(map, s.r, 'photo'), 160)}</td>
+                    <td>${CLB.portraits(nm, CLB.val(map, s.r, 'photo'), CLB.val(map, s.r, 'federationPhoto'), 160)}</td>
                     <td class="namecell"><div class="name">${CLB.esc(nm)}</div>${dh ? `<div class="sub">${CLB.esc(dh)}</div>` : ''}
                         <div class="m-only m-meta"><span class="badge">${CLB.esc(s.belt || '—')}</span>${CLB.progressBar(s.pct)}</div></td>
                     <td class="hide-sm">${CLB.esc(CLB.val(map, s.r, 'birth'))}</td>
@@ -197,7 +197,7 @@
         function fillDetail(s) {
             current = s;
             const r = s.r, belt = s.belt, lessons = CLB.lessons(belt);
-            $('dPhoto').innerHTML = CLB.avatar(s.name, CLB.val(map, r, 'photo'), 800);
+            $('dPhoto').innerHTML = CLB.portraits(s.name, CLB.val(map, r, 'photo'), CLB.val(map, r, 'federationPhoto'), 800);
             $('dName').textContent = s.name;
             const dh = CLB.val(map, r, 'dharma'); $('dDharma').textContent = dh ? 'Pháp danh: ' + dh : '';
             const kv = [['Cấp đai', belt || '—'], ['Năm sinh', CLB.val(map, r, 'birth') || '—'], ['Giới tính', CLB.val(map, r, 'gender') || '—']];

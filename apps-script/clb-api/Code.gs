@@ -46,6 +46,7 @@ var ROLE_RULES = [
   ["dharma", /^pháp danh$/],
   ["birth", /năm sinh|ngày sinh/],
   ["unit", /^đơn vị$/],
+  ["federationPhoto", /^(?:link )?(?:hình )?ảnh (?:thẻ )?liên đoàn$/],
   ["belt_ld", /liên đoàn/],
   ["belt", /^cấp đai/],
   ["done", /^những bài đã hoàn thành/],
@@ -286,7 +287,7 @@ function readMeta_(sheet) {
     else if (role === "gender") { f.type = "select"; f.options = GENDER_OPTIONS.slice(); }
     else if (role === "register" || role === "bhl") { f.type = "checkbox"; }
     else if (role === "note") { f.type = "textarea"; }
-    else if (role === "photo" || role === "link") { f.type = "url"; }
+    else if (role === "photo" || role === "federationPhoto" || role === "link") { f.type = "url"; }
     else if (role === "id") { f.type = "hidden"; f.readonly = true; }
     fields.push(f);
   });
@@ -313,11 +314,15 @@ function readMeta_(sheet) {
   return { fields: fields, width: width, byRole: byRole, idField: byRole.id || null };
 }
 
-/** Thêm cột "Mã định danh" vào cuối tiêu đề nếu chưa có. */
-function ensureIdColumn_(sheet, meta) {
-  if (meta.idField) return meta;
-  if (meta.width + 1 > sheet.getMaxColumns()) sheet.insertColumnsAfter(sheet.getMaxColumns(), meta.width + 1 - sheet.getMaxColumns());
-  sheet.getRange(1, meta.width + 1).setValue(ID_HEADER);
+// Gọi khi đang giữ khóa. Cột không có tiêu đề vẫn có thể chứa dữ liệu.
+function ensureAdminColumns_(sheet, meta) {
+  var headers = [];
+  if (!meta.idField) headers.push(ID_HEADER);
+  if (!meta.byRole.federationPhoto) headers.push("LINK ẢNH LIÊN ĐOÀN");
+  if (!headers.length) return meta;
+  var last = sheet.getLastColumn(), max = sheet.getMaxColumns();
+  if (last + headers.length > max) sheet.insertColumnsAfter(max, last + headers.length - max);
+  sheet.getRange(1, last + 1, 1, headers.length).setValues([headers]);
   return readMeta_(sheet);
 }
 
@@ -537,6 +542,17 @@ function isRealDate_(d, m, y) {
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
+function federationPhotoSrc_(value, width) {
+  var s = String(value || "").trim();
+  var match = s.match(/^https:\/\/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([-\w]{20,})(?:\/(?:view|preview|edit)?)?(?:[?#][^\s]*)?$/i);
+  if (!match && /^https:\/\/drive\.google\.com\/(?:open|uc|thumbnail)\?\S+$/i.test(s)) {
+    match = s.match(/[?&]id=([-\w]{20,})(?:[&#]|$)/);
+  }
+  if (!match) return "";
+  var key = s.match(/[?&]resourcekey=([-\w]+)(?:[&#]|$)/i);
+  return "https://drive.google.com/thumbnail?id=" + match[1] + "&sz=w" + width + (key ? "&resourcekey=" + key[1] : "");
+}
+
 /** Chuyển giá trị người dùng nhập thành giá trị ghi vào ô theo kiểu của cột. Ném lỗi INVALID nếu sai. */
 function coerce_(field, raw, tz) {
   var label = field.key;
@@ -559,6 +575,8 @@ function coerce_(field, raw, tz) {
     throw new AppError("INVALID", "\"" + label + "\" nhập theo dạng dd/mm/yyyy hoặc chỉ năm (ví dụ 2012).");
   }
   if (field.type === "url") {
+    if (field.role === "federationPhoto" && !federationPhotoSrc_(s, 160))
+      throw new AppError("INVALID", "Ảnh liên đoàn cần liên kết đến một tệp ảnh Google Drive.");
     var isPhotoId = field.role === "photo" && /^[-\w]{20,}$/.test(s);
     if (!isPhotoId && !/^https?:\/\/[^\s]+$/i.test(s)) throw new AppError("INVALID", "\"" + label + "\" phải là đường link bắt đầu bằng http:// hoặc https://.");
     return s;
@@ -635,9 +653,9 @@ function loadAdmin_(club, locked) {
   var meta = readMeta_(sheet);
   if (!meta.byRole.name) throw new AppError("CONFIG", "Tab của CLB không có cột \"Họ và tên\".");
   var rows = readRows_(sheet, meta, tz);
-  if (!meta.idField || rows.some(function (r) { return !r.id; })) {
+  if (!meta.idField || !meta.byRole.federationPhoto || rows.some(function (r) { return !r.id; })) {
     var fix = function () {
-      meta = ensureIdColumn_(sheet, readMeta_(sheet));
+      meta = ensureAdminColumns_(sheet, readMeta_(sheet));
       rows = readRows_(sheet, meta, tz);
       assignMissingIds_(sheet, meta, rows);
     };
@@ -711,7 +729,8 @@ function adminUpdate_(req) {
     var ctx = loadAdmin_(club, true), meta = ctx.meta;
     var row = findRowById_(ctx, req.rowId);
     checkVersion_(row, req.version);
-    var changed = {}, before = {}, n = 0;
+    // Kiểm tra toàn bộ biểu mẫu trước khi ghi, kể cả link ảnh ở cuối hàng.
+    var changed = {}, before = {}, writes = [];
     meta.fields.forEach(function (f) {
       if (f.role === "id" || f.type === "auto" || f.type === "readonly" || f.type === "progress") return;
       if (!(f.key in input)) return;
@@ -719,16 +738,16 @@ function adminUpdate_(req) {
       if (f.required && v === "") throw new AppError("INVALID", "Vui lòng nhập \"" + f.key + "\".");
       if (sameValue_(row.values[f.key], v, ctx.tz)) return;
       before[f.key] = row.values[f.key];
-      writeCell_(ctx.sheet, row.row, f, v);
+      writes.push([f, v]);
       changed[f.key] = v instanceof Date ? Utilities.formatDate(v, ctx.tz, "dd/MM/yyyy") : v;
-      n++;
     });
+    writes.forEach(function (w) { writeCell_(ctx.sheet, row.row, w[0], w[1]); });
     var after = readRows_(ctx.sheet, meta, ctx.tz).filter(function (r) { return r.id === row.id; })[0];
-    if (n) {
+    if (writes.length) {
       writeLog_(club, "update", row.id, after ? after.values[meta.byRole.name.key] : "", before, changed);
       CacheService.getScriptCache().remove("view_" + club.id);
     }
-    return { ok: true, changed: n, row: { id: after.id, values: after.values, pct: after.pct, version: after.version } };
+    return { ok: true, changed: writes.length, row: { id: after.id, values: after.values, pct: after.pct, version: after.version } };
   });
 }
 
