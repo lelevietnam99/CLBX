@@ -28,7 +28,8 @@ class SyncTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 parse_response(response, uri, 'abc')
 
-    def test_sync(self):
+    @patch('builtins.print')
+    def test_sync(self, _print):
         for repo, (name, path, _) in sync.PROJECTS.items():
             sid = 'a'*40
             old = 'function doGet() {}'
@@ -40,6 +41,7 @@ class SyncTest(unittest.TestCase):
             versions = {1: sync.clean(files)}
             config = dict(scriptId=sid, versionNumber=1)
             writes = []
+            stale = [True]
 
             def api(url, method, body, token):
                 if method != 'GET':
@@ -47,6 +49,9 @@ class SyncTest(unittest.TestCase):
                 if '/deployments/' in url:
                     if body:
                         config.update(body['deploymentConfig'])
+                    elif config['versionNumber'] == 2 and stale:
+                        stale.pop()
+                        return dict(deploymentConfig=dict(config, versionNumber=1))
                     return dict(deploymentConfig=config.copy())
                 if 'versionNumber=' in url:
                     return dict(files=versions[int(url.split('=')[-1])])
@@ -70,7 +75,9 @@ class SyncTest(unittest.TestCase):
                 with self.assertRaises(sync.Stop):
                     sync.plan(repo,sid,'test')
                 files[:] = sync.clean(original)
-                sync.plan(repo,sid,'test')()
+                with patch.object(sync.time, 'sleep') as wait:
+                    sync.plan(repo,sid,'test')()
+                    wait.assert_called_once_with(2)
                 self.assertEqual(versions[1],original)
                 self.assertEqual(files[1:],original[1:])
                 self.assertEqual(files[0]['source'],new)

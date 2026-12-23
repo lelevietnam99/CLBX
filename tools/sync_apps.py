@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import time
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -131,7 +132,16 @@ def plan(repo, script_id, token):
         require(signature(version_files(version)) == expected and config() == cfg,
                 'Phiên bản hoặc cấu hình đã thay đổi.')
         api(route, 'PUT', {'deploymentConfig': dict(cfg, versionNumber=version)})
-        require(config()['versionNumber'] == version, 'Chưa xác nhận được triển khai.')
+        # Google đôi khi trả phiên bản cũ ngay sau PUT. Chỉ đọc lại, không tạo thêm phiên bản.
+        for delay in (0, 2, 4, 8, 16):
+            if delay:
+                time.sleep(delay)
+            current = config()['versionNumber']
+            if current == version:
+                break
+            require(current == number, 'Bản triển khai vừa thay đổi ngoài quy trình.')
+        else:
+            raise Stop(repo + ' chưa xác nhận được triển khai.')
         print('::notice::', repo, 'đã triển khai phiên bản', version)
 
     return deploy
