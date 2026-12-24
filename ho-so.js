@@ -29,26 +29,50 @@
                 </div>
                 <div class="profile-editor"></div>
                 <div role="status" class="profile-status"></div>
-                <div class="profile-list">${list.map(itemCard).join('') || `<p class="profile-empty">Chưa có ${kinds[kind].toLowerCase()}${admin ? '' : ' công khai'}.</p>`}</div>
+                <div class="profile-list">${list.length ? (award ? awardTable(list) : list.map(certificateCard).join('')) : `<p class="profile-empty">Chưa có ${kinds[kind].toLowerCase()}${admin ? '' : ' công khai'}.</p>`}</div>
                 <div class="profile-actions">
                     <button class="btn btn-sm" type="button" data-copy>Sao chép link hồ sơ</button>
                     ${admin ? `<a class="profile-share" href="${esc(profileUrl(clubId,key))}" target="_blank" rel="noopener">Mở hồ sơ công khai ↗</a>` : ''}
                 </div>`;
         }
 
-        function itemCard(item) {
-            const award = item.kind === 'award';
-            const subtitle = [dateText(item.date), item.event].filter(Boolean).map(esc).join(' · ');
-            const link = CLB.isHttp(item.url) ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${award ? 'Xem bài thi' : 'Mở Drive'} ↗</a>` : '';
+        function controls(item) {
+            return admin ? `<div class="profile-controls">
+                <span>${item.published ? 'Công khai' : 'Chỉ quản lý'}</span>
+                <button class="btn btn-sm" data-edit="${esc(item.id)}">Sửa</button>
+                <button class="btn btn-sm" data-remove="${esc(item.id)}">Gỡ</button></div>` : '';
+        }
+
+        function awardTable(list) {
+            const rows = list.map(item => {
+                const date = dateText(item.date);
+                const link = CLB.isHttp(item.url)
+                    ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="Xem bài thi – ${esc(item.title)}">Xem</a>` : '—';
+                return `<tr>
+                    <td class="award-date">${esc(date) || '—'}</td>
+                    <th scope="row">${esc(item.title)}
+                        <div class="award-meta">${[date, item.event].filter(Boolean).map(esc).join(' · ')}</div>
+                        ${controls(item)}</th>
+                    <td class="award-event">${esc(item.event) || '—'}</td>
+                    <td><span class="award-medal" data-medal="${esc(item.medal)}"><span aria-hidden="true">${medals[item.medal]}</span> ${esc(item.medal)}</span></td>
+                    <td>${link}</td></tr>`;
+            }).join('');
+            return `<table class="award-table" aria-label="Bảng thành tích">
+                <thead><tr><th scope="col" class="award-date">Ngày thi</th>
+                    <th scope="col">Kỳ thi / Giải đấu</th>
+                    <th scope="col" class="award-event">Nội dung</th>
+                    <th scope="col" class="award-result">Huy chương</th>
+                    <th scope="col" class="award-link">Bài thi</th></tr></thead>
+                <tbody>${rows}</tbody></table>`;
+        }
+
+        function certificateCard(item) {
+            const link = CLB.isHttp(item.url) ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Mở Drive ↗</a>` : '';
             return `<article class="profile-item">
-                <div class="profile-icon">${award ? medals[item.medal] : '📜'}
-                    ${award ? `<small>${esc(item.medal)}</small>` : ''}</div>
+                <div class="profile-icon">📜</div>
                 <div class="profile-text"><strong>${esc(item.title)}</strong>
-                    ${subtitle ? `<div class="sub">${subtitle}</div>` : ''}${link}
-                    ${admin ? `<div class="profile-controls">
-                        <span>${item.published ? 'Công khai' : 'Chỉ quản lý'}</span>
-                        <button class="btn btn-sm" data-edit="${esc(item.id)}">Sửa</button>
-                        <button class="btn btn-sm" data-remove="${esc(item.id)}">Gỡ</button></div>` : ''}
+                    ${item.date ? `<div class="sub">${esc(dateText(item.date))}</div>` : ''}${link}
+                    ${controls(item)}
                 </div></article>`;
         }
 

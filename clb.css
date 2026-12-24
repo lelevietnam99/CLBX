@@ -228,9 +228,39 @@ ol.lessons li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .profile-empty { text-align: center; margin: 16px 0; font-size: .9rem; color: #526477; }
 .profile-item { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .profile-icon { text-align: center; padding: 5px 0; font-size: 1.45rem; border-radius: 10px; background: #f5f7fa; }
-.profile-icon small { font-size: .75rem; font-weight: 700; display: block; }
 .profile-controls { margin-top: 8px; }
 .profile-controls span { font-size: .8rem; color: #526477; margin-right: auto; }
 .profile-item a, .profile-share { display: inline-block; font-weight: 600; color: #126598; font-size: .9rem; margin-top: 5px; }
 .student-profile > .profile-actions { margin-top: 12px; }
 .profile-status:not(:empty) { padding-top: 10px; font-size: .9rem; }
+
+/* Bảng thành tích trong hộp thoại quản lý và hồ sơ công khai */
+.profile-list { container-type: inline-size; }
+.award-table { width: 100%; margin-top: 12px; table-layout: fixed; border-spacing: 0; font-size: .89rem; }
+.award-table th, .award-table td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line); }
+.award-table thead th { position: sticky; top: 0; background: #eaf0f6; font-size: .82rem; }
+.award-table thead th:first-child { border-radius: 9px 0 0 0; }
+.award-table thead th:last-child { border-radius: 0 9px 0 0; }
+.award-table tbody tr:nth-child(even) { background: #f7f9fb; }
+.award-table tbody tr:hover { background: #edf6fc; }
+.award-table .award-date { width: 102px; font-variant-numeric: tabular-nums; }
+.award-event { width: 23%; }
+.award-result { width: 110px; }
+.award-link { width: 72px; }
+.award-table tr > :nth-last-child(-n+2) { text-align: center; }
+.award-table a { display: inline-block; padding: 7px 0; color: #126598; font-weight: 700; }
+.award-medal { display: inline-block; background: #eeeafa; border-radius: 20px; padding: 4px 8px; font-size: .83rem; font-weight: 700; }
+.award-medal[data-medal="Vàng"] { background: #fff1c6; color: #774700; }
+.award-medal[data-medal="Bạc"] { background: #e3e9ef; color: #37465a; }
+.award-medal[data-medal="Đồng"] { background: #fce3d2; color: #843b17; }
+.award-meta { display: none; font-size: .81rem; font-weight: 400; color: #526477; margin-top: 4px; }
+@container (max-width: 535px) {
+    .award-date, .award-event { display: none; }
+    .award-meta:not(:empty) { display: block; }
+    .award-table th, .award-table td { padding: 9px 4px; }
+    .award-result { width: 84px; }
+    .award-link { width: 56px; }
+    .award-medal { padding: 4px; }
+    .award-table .profile-controls { gap: 4px; }
+    .award-table .profile-controls span { width: 100%; }
+}
