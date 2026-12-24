@@ -229,6 +229,8 @@ ol.lessons li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .profile-item { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .profile-icon { text-align: center; padding: 5px 0; font-size: 1.45rem; border-radius: 10px; background: #f5f7fa; }
 .profile-controls { margin-top: 8px; }
+.profile-controls .profile-edit { background: #126598; color: white; min-height: 36px; padding: 6px 10px; }
+.profile-controls .profile-edit:hover { background: #0c486e; }
 .profile-controls span { font-size: .8rem; color: #526477; margin-right: auto; }
 .profile-item a, .profile-share { display: inline-block; font-weight: 600; color: #126598; font-size: .9rem; margin-top: 5px; }
 .student-profile > .profile-actions { margin-top: 12px; }

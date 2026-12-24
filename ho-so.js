@@ -39,8 +39,8 @@
         function controls(item) {
             return admin ? `<div class="profile-controls">
                 <span>${item.published ? 'Công khai' : 'Chỉ quản lý'}</span>
-                <button class="btn btn-sm" data-edit="${esc(item.id)}">Sửa</button>
-                <button class="btn btn-sm" data-remove="${esc(item.id)}">Gỡ</button></div>` : '';
+                <button type="button" class="btn btn-sm profile-edit" data-edit="${esc(item.id)}" aria-label="Chỉnh sửa – ${esc(item.title)}">Chỉnh sửa</button>
+                <button type="button" class="btn btn-sm" data-remove="${esc(item.id)}">Gỡ</button></div>` : '';
         }
 
         function awardTable(list) {
@@ -80,6 +80,7 @@
             const award = kind === 'award';
             const box = panel.querySelector('.profile-editor');
             box.innerHTML = `<form class="form-grid">
+                ${item.id ? `<h4 class="full">Chỉnh sửa ${kinds[kind].toLowerCase()}</h4>` : ''}
                 <label class="full">${award ? 'Tên kỳ thi / giải đấu' : 'Tên chứng nhận hoặc thư mục'} *
                     <input class="input" name="title" required maxlength="180" value="${esc(item.title)}"></label>
                 ${award ? `<label>Huy chương *
@@ -91,7 +92,7 @@
                     <input class="input" type="url" name="url" maxlength="2048" placeholder="https://…" value="${esc(item.url)}" ${award ? '' : 'required'}></label>
                 <div class="full"><label class="check-line"><input type="checkbox" name="published" ${item.published ? 'checked' : ''}> Hiện mục này trên hồ sơ công khai</label>
                 <p class="hint">Khi bật, mọi người có thể thấy cả liên kết. Chỉ công bố khi có sự đồng ý. Quyền xem tệp vẫn do chủ Drive quản lý.</p></div>
-                <div class="full profile-actions"><button type="submit" class="btn btn-primary">Lưu ${kinds[kind].toLowerCase()}</button>
+                <div class="full profile-actions"><button type="submit" class="btn btn-primary">${item.id ? 'Lưu thay đổi' : 'Lưu ' + kinds[kind].toLowerCase()}</button>
                     <button type="button" data-cancel class="btn">Hủy</button></div>
             </form>`;
             const form = box.querySelector('form');
