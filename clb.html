@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Câu lạc bộ - Phật Quang Quyền</title>
-    <link rel="stylesheet" href="clb.css?v=photos2">
+    <link rel="stylesheet" href="clb.css?v=profile1">
 </head>
 <body>
     <header class="topbar">
@@ -28,6 +28,7 @@
                     <div id="dDharma" class="sub"></div>
                     <dl class="kv" id="dKv"></dl>
                     <div id="dLinks"></div>
+                    <div id="dProfile"></div>
                     <div class="tabs" id="dTabs">
                         <button class="tab on" data-tab="done"></button>
                         <button class="tab" data-tab="todo"></button>
@@ -40,12 +41,15 @@
 
     <script src="clb-config.js"></script>
     <script src="chuong-trinh.js"></script>
-    <script src="clb-common.js?v=photos2"></script>
+    <script src="clb-common.js?v=profile1"></script>
+    <script src="ho-so.js"></script>
     <script>
     (function () {
         const $ = id => document.getElementById(id);
         const app = $('app'), id = CLB.clubId();
-        let data = null, map = null, students = [], state = { q: '', belt: '', sort: 'sheet' }, current = null, tab = 'done';
+        const params = new URLSearchParams(location.search);
+        let requestedProfile = params.get('profile');
+        let data = null, map = null, students = [], state = { q: new URLSearchParams(location.hash.slice(1)).get('tim') || '', belt: '', sort: 'sheet' }, current = null, tab = 'done';
 
         function showState(icon, title, text, extra) {
             app.innerHTML = `<div class="card state"><div class="big">${icon}</div><h2 style="color:var(--primary)">${CLB.esc(title)}</h2><p style="margin:8px 0 16px">${CLB.esc(text)}</p>${extra || ''}</div>`;
@@ -70,7 +74,14 @@
             document.title = data.club.name + ' - Phật Quang Quyền';
             $('crumb').textContent = data.club.name;
             render();
-            refreshOpenDetail();
+            if (requestedProfile && rank === 3) {
+                const matches = students.filter(x => x.r.profileKey === requestedProfile);
+                requestedProfile = null;
+                if (matches.length === 1) {
+                    if ($('detailModal').classList.contains('open')) CLB.closeModal('detailModal');
+                    openDetail(matches[0]);
+                } else CLB.toast('Không tìm thấy hồ sơ này trong CLB.', 'error');
+            } else refreshOpenDetail();
         }
 
         function loadLive() {
@@ -192,10 +203,26 @@
         // Khi dữ liệu trực tiếp về lúc cửa sổ chi tiết đang mở thì điền lại ngay, không đóng cửa sổ
         function refreshOpenDetail() {
             if (!current || !$('detailModal').classList.contains('open')) return;
-            const s = students.find(x => x.name === current.name); if (s) fillDetail(s);
+            const key = current.r.profileKey;
+            const matches = students.filter(x => key ? x.r.profileKey === key : x.name === current.name);
+            if (matches.length === 1 && (key || current.uniqueName)) fillDetail(matches[0]);
+            else {
+                CLB.closeModal('detailModal');
+                CLB.toast('Danh sách vừa cập nhật. Hãy chọn lại đúng võ sinh.', 'error');
+            }
         }
         function fillDetail(s) {
             current = s;
+            current.uniqueName = students.filter(x => x.name === s.name).length === 1;
+            if (s.r.profileKey) {
+                if ($('dProfile').dataset.key !== s.r.profileKey || !$('detailModal').classList.contains('open')) {
+                    $('dProfile').dataset.key = s.r.profileKey;
+                    CLB.profile($('dProfile'), id, s.r);
+                }
+            } else {
+                $('dProfile').dataset.key = '';
+                $('dProfile').textContent = rank === 3 ? 'Chưa có thành tích hoặc chứng nhận công khai.' : 'Hồ sơ cần dữ liệu trực tiếp từ CLB.';
+            }
             const r = s.r, belt = s.belt, lessons = CLB.lessons(belt);
             $('dPhoto').innerHTML = CLB.portraits(s.name, CLB.val(map, r, 'photo'), CLB.val(map, r, 'federationPhoto'), 800);
             $('dName').textContent = s.name;

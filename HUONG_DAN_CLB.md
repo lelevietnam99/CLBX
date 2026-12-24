@@ -114,3 +114,13 @@ Trong **Quản lý CLB**, chọn **Thêm võ sinh** hoặc **Sửa**. Dán liên
 Chỉ dùng ảnh được phép công bố. Trang CLB và bảng tổng hợp hiển thị công khai, đường dẫn ảnh có thể được lưu trong dữ liệu công khai trên GitHub. Với võ sinh nhỏ tuổi, hãy có sự đồng ý của phụ huynh hoặc người giám hộ. Kiểm tra quyền xem tệp bằng cửa sổ ẩn danh. Link thư mục không dùng được.
 
 Khi quản lý mở danh sách, hệ thống tự thêm cột **LINK ẢNH LIÊN ĐOÀN** ở cuối tab nếu thiếu. Không cần sửa cột cấp đai liên đoàn. Trang CLB lấy ảnh khi tải dữ liệu mới. Dashboard tổng nhận ảnh ở lần làm mới dữ liệu tiếp theo hoặc khi quản trị viên bấm **Cập nhật dữ liệu ngay** trên trang admin của TONGHOPX.
+
+## Hồ sơ thành tích và chứng nhận của từng võ sinh
+
+1. Đăng nhập **Quản lý CLB**. Bấm **🏆 Hồ sơ** ngay dưới tên võ sinh và kiểm tra đúng người.
+2. Trong **Thành tích**, bấm **+ Thêm thành tích**, nhập tên kỳ thi hoặc giải đấu và chọn huy chương. Có thể thêm ngày thi, nội dung, hạng cân và đường dẫn HTTPS tới video hoặc bài thi. Mỗi nội dung đạt giải là một mục. Hồ sơ tự đếm từng loại huy chương.
+3. Trong **Chứng nhận**, bấm **+ Thêm chứng nhận**, đặt tên, dán link chia sẻ tệp hoặc thư mục Google Drive và chọn ngày cấp nếu có. Có thể lưu nhiều mục. Kho **Văn bằng** của cả CLB vẫn được quản lý riêng theo đợt.
+4. Mặc định mục mới chỉ dành cho quản lý CLB trên website. Để chia sẻ, đánh dấu **Hiện mục này trên hồ sơ công khai** rồi lưu. Chỉ công khai nội dung đã được đồng ý, đặc biệt với võ sinh nhỏ tuổi. Bất kỳ người xem nào cũng có thể sao chép liên kết công khai. Kiểm tra quyền truy cập trên Drive riêng. Bỏ chọn và lưu để ẩn lại. **Gỡ** xóa mục khỏi hồ sơ, vẫn giữ tệp gốc.
+5. Dùng **Mở hồ sơ công khai** để xem thử hoặc **Sao chép link hồ sơ** để chia sẻ. Người xem cũng có thể bấm vào võ sinh trên trang CLB. Dashboard có link hồ sơ sau lần làm mới dữ liệu tổng kế tiếp nếu võ sinh đã có mã định danh. Với dữ liệu cũ, **Tìm tại CLB** lọc theo tên để người xem chọn đúng người.
+
+Thông tin lưu trong tab ẩn **HO_SO_VO_SINH** do API tạo khi lưu lần đầu. Người có quyền truy cập bảng tính gốc vẫn có thể xem nội dung, vì vậy cần giới hạn quyền truy cập bảng tính. Không đổi mã định danh võ sinh hoặc dùng lại mã CLB. Các mục gắn với mã võ sinh trong CLB, không gắn theo tên. Khôi phục võ sinh với mã cũ sẽ nối lại hồ sơ. Bản tổng hợp chỉ lưu mã hồ sơ để mở trang CLB, không sao chép các thành tích và chứng nhận sang data.json.

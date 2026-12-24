@@ -86,6 +86,7 @@
         if (!club) return null;
         const clean = (v, empty) => (v === empty ? '' : v);
         const rows = json.data.filter(x => x.clubId === id).map(x => ({
+            profileKey: x.profileKey || '',
             pct: Number(x.pct) || 0,
             values: {
                 'Họ và tên': x.name, 'Pháp Danh': x.dharma || '', 'Năm sinh': clean(x.birthYear, 'Trống'), 'Cấp đai hiện tại': clean(x.belt, 'Chưa cập nhật'),

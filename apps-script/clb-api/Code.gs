@@ -87,6 +87,7 @@ function doGet(e) {
     var p = (e && e.parameter) || {};
     if (p.action === "clubs") return json_({ ok: true, clubs: getClubs_() });
     if (p.action === "view") return json_(viewClub_(p.id));
+    if (p.action === "profile") return json_(publicProfile_(p.id, p.key));
     throw new AppError("INVALID", "Hành động không hợp lệ.");
   } catch (err) {
     return json_(fail_(err));
@@ -99,6 +100,7 @@ function doPost(e) {
     try { req = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (x) { throw new AppError("INVALID", "Dữ liệu gửi lên không hợp lệ."); }
     switch (req.action) {
       case "login": return json_(login_(req));
+      case "profileList": case "profileSave": case "profileRemove": return json_(adminProfile_(req));
       case "list": return json_(adminList_(req));
       case "create": return json_(adminCreate_(req));
       case "update": return json_(adminUpdate_(req));
@@ -250,7 +252,7 @@ function findTab_(ss, club) {
   var key = normKey_(club.name), sheets = ss.getSheets();
   for (var i = 0; i < sheets.length; i++) {
     var name = sheets[i].getName().trim();
-    if (name === MASTER_SHEET || name === LOG_SHEET) continue;
+    if (name === MASTER_SHEET || name === LOG_SHEET || name === PROFILE_SHEET) continue;
     if (normKey_(name.replace(/^\d+\.\s*/, "")) === key) return sheets[i];
   }
   return null;
@@ -401,7 +403,7 @@ function viewClub_(id) {
       if (f.role === "birth") { var m = String(val).match(/(\d{4})/); val = m ? m[1] : ""; }   // Trang công khai chỉ hiện NĂM sinh
       v[f.key] = val;
     });
-    return { values: v, pct: r.pct };
+    return { values: v, pct: r.pct, profileKey: profileKey_(club.id, r.id) };
   });
   var result = { ok: true, club: club, fields: visible.map(publicFieldInfo_), rows: rows, generatedAt: new Date().toISOString() };
   try { cache.put("view_" + club.id, JSON.stringify(result), 60); } catch (e) {}   // Quá 100KB thì bỏ qua cache
@@ -657,7 +659,7 @@ function loadAdmin_(club, locked) {
     var fix = function () {
       meta = ensureAdminColumns_(sheet, readMeta_(sheet));
       rows = readRows_(sheet, meta, tz);
-      assignMissingIds_(sheet, meta, rows);
+      if (assignMissingIds_(sheet, meta, rows)) CacheService.getScriptCache().remove("view_" + club.id);
     };
     if (locked) fix(); else withLock_(fix);
     rows = readRows_(sheet, meta, tz);
@@ -951,4 +953,108 @@ function certificates_(req) {
     SpreadsheetApp.flush();
     return { ok: true, item: item };
   });
+}
+
+// Hồ sơ theo mã võ sinh ổn định trong CLB. Không dùng tên hoặc số dòng làm khóa.
+var PROFILE_SHEET = "HO_SO_VO_SINH";
+var PROFILE_HEADER = ["Mã hồ sơ", "Thành tích / chứng nhận (JSON)"];
+
+function profileKey_(clubId, rowId) {
+  return rowId ? "p" + sha256Hex_(clubId + ":" + rowId).slice(0, 24) : "";
+}
+
+function profileItem_(input) {
+  var bad = new AppError("INVALID", "Vui lòng kiểm tra tên, ngày và nội dung hồ sơ.");
+  if (!input || ["award", "certificate"].indexOf(input.kind) === -1) throw bad;
+  function text(value, limit) {
+    if (value == null) return "";
+    if (typeof value !== "string" || value.length > limit) throw bad;
+    return value.trim();
+  }
+  var item = { kind: input.kind, title: text(input.title, 180), date: text(input.date, 10),
+    url: text(input.url, 2048), published: input.published === true };
+  if (!item.title) throw bad;
+  if (item.date) {
+    var m = item.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m || !isRealDate_(+m[3], +m[2], +m[1])) throw bad;
+  }
+  if (item.kind === "award") {
+    if (["Vàng", "Bạc", "Đồng", "Khác"].indexOf(input.medal) === -1) throw bad;
+    item.medal = input.medal;
+    item.event = text(input.event, 150);
+    if (item.url && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#][^\s<>"'\\]*)?$/i.test(item.url))
+      throw new AppError("INVALID", "Link bài thi cần bắt đầu bằng https:// và có tên miền hợp lệ.");
+  } else if (!certificateUrl_(item.url)) {
+    throw new AppError("INVALID", "Dán liên kết chia sẻ của tệp hoặc thư mục Google Drive.");
+  }
+  return item;
+}
+
+function profileEntries_(sheet, key) {
+  if (!sheet) return [];
+  var header = sheet.getRange(1, 1, 1, 2).getValues()[0];
+  if (header[0] !== PROFILE_HEADER[0] || header[1] !== PROFILE_HEADER[1])
+    throw new AppError("CONFIG", "Tab HO_SO_VO_SINH không đúng cấu trúc. Hãy liên hệ quản trị tổng.");
+  var n = sheet.getLastRow() - 1;
+  if (n < 1) return [];
+  // Chỉ đọc nội dung hồ sơ đang xem. Không gửi các hồ sơ khác cho trình duyệt.
+  return sheet.getRange(2, 1, n, 1).createTextFinder(key).matchEntireCell(true).findAll().map(function (cell) {
+    var pair = sheet.getRange(cell.getRow(), 1, 1, 2).getValues()[0];
+    if (pair[0] !== key) throw new AppError("CONFLICT", "Hồ sơ vừa thay đổi. Hãy mở lại.");
+    return { row: cell.getRow(), item: JSON.parse(pair[1]) };
+  });
+}
+
+function publicProfile_(id, key) {
+  if (!/^p[a-f0-9]{24}$/.test(key || "") ||
+      viewClub_(id).rows.filter(function (row) { return row.profileKey === key; }).length !== 1)
+    throw new AppError("NOT_FOUND", "Không tìm thấy hồ sơ võ sinh.");
+  var entries = profileEntries_(open_().getSheetByName(PROFILE_SHEET), key);
+  return { ok: true, items: entries.filter(function (entry) {
+    return entry.item.published === true;
+  }).map(function (entry) { return profileItem_(entry.item); }) };
+}
+
+function adminProfile_(req) {
+  var club = requireClub_(req.token);
+  function run() {
+    var ctx = loadAdmin_(club, true);
+    var student = findRowById_(ctx, req.rowId);
+    if (ctx.rows.filter(function (row) { return row.id === student.id; }).length !== 1)
+      throw new AppError("CONFIG", "Trùng mã võ sinh. Hãy kiểm tra cột Mã định danh.");
+    var key = profileKey_(club.id, student.id);
+    var ss = open_(), sheet = ss.getSheetByName(PROFILE_SHEET);
+    var entries = profileEntries_(sheet, key);
+    if (req.action !== "profileList") {
+      var current = entries.filter(function (entry) { return entry.item.id === req.itemId; })[0];
+      if (req.itemId || req.action === "profileRemove") {
+        if (!current || !req.version || req.version !== current.item.version)
+          throw new AppError("CONFLICT", "Mục này vừa thay đổi. Hãy mở lại hồ sơ.");
+      }
+      if (req.action === "profileRemove") {
+        sheet.deleteRow(current.row);
+        entries.splice(entries.indexOf(current), 1);
+      } else {
+        var item = profileItem_(req.item);
+        if (current && current.item.kind !== item.kind) throw new AppError("INVALID", "Không thể đổi loại hồ sơ.");
+        item.id = current ? current.item.id : Utilities.getUuid();
+        item.version = Utilities.getUuid();
+        if (!sheet) {
+          sheet = ss.insertSheet(PROFILE_SHEET);
+          sheet.appendRow(PROFILE_HEADER);
+          sheet.hideSheet();
+        }
+        if (current) {
+          sheet.getRange(current.row, 2).setValue(JSON.stringify(item));
+          current.item = item;
+        } else {
+          sheet.appendRow([key, JSON.stringify(item)]);
+          entries.push({ item: item });
+        }
+      }
+      SpreadsheetApp.flush();
+    }
+    return { ok: true, profileKey: key, items: entries.map(function (e) { return e.item; }) };
+  }
+  return withLock_(run);
 }

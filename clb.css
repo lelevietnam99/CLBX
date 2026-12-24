@@ -210,3 +210,27 @@ ol.lessons li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .photo-input .input { margin-top: auto; min-width: 0; }
 .photo-preview .avatar { width: min(100%, 140px); height: auto; aspect-ratio: 3/4; margin: 10px auto 0; }
 .photo-fields .hint { margin: 0; }
+
+/* Hồ sơ cá nhân */
+.profile-open { display: block; margin-top: 5px; padding: 4px 9px; background: #fff3d8; color: #714312; border: 1px solid #f3d490; border-radius: 8px; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.profile-open:hover { background: #ffe6a7; }
+.detail > div, .profile-text, .profile-editor label { min-width: 0; }
+.student-profile { margin: 16px 0; color: var(--primary); overflow-wrap: anywhere; }
+.profile-tabs { display: flex; gap: 4px; border-radius: 12px; padding: 4px; background: #eff3f7; }
+.profile-tabs button { flex: 1; border: none; background: none; border-radius: 9px; font-weight: 700; padding: 10px 4px; font-size: .9rem; cursor: pointer; }
+.profile-tabs button[aria-pressed=true] { background: var(--primary); color: white; }
+.profile-tools, .profile-controls, .medal-totals, .profile-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.profile-tools { justify-content: space-between; margin-top: 12px; }
+.medal-totals span { font-size: .85rem; font-weight: 600; padding: 4px 6px; background: #faf6eb; border-radius: 6px; }
+.profile-editor form { margin: 14px 0; background: var(--bg); padding: 14px; border-radius: 12px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.profile-editor label { font-size: .9rem; font-weight: 600; }
+.profile-editor .input { margin-top: 5px; font-weight: 400; }
+.profile-empty { text-align: center; margin: 16px 0; font-size: .9rem; color: #526477; }
+.profile-item { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.profile-icon { text-align: center; padding: 5px 0; font-size: 1.45rem; border-radius: 10px; background: #f5f7fa; }
+.profile-icon small { font-size: .75rem; font-weight: 700; display: block; }
+.profile-controls { margin-top: 8px; }
+.profile-controls span { font-size: .8rem; color: #526477; margin-right: auto; }
+.profile-item a, .profile-share { display: inline-block; font-weight: 600; color: #126598; font-size: .9rem; margin-top: 5px; }
+.student-profile > .profile-actions { margin-top: 12px; }
+.profile-status:not(:empty) { padding-top: 10px; font-size: .9rem; }

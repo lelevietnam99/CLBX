@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Quản lý CLB - Phật Quang Quyền</title>
-    <link rel="stylesheet" href="clb.css?v=photos2">
+    <link rel="stylesheet" href="clb.css?v=profile1">
 </head>
 <body>
     <header class="topbar">
@@ -79,6 +79,13 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="profileModal" aria-hidden="true">
+        <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+            <button class="modal-x" data-close="profileModal" aria-label="Đóng">&times;</button>
+            <h3 id="profileTitle"></h3>
+            <div id="profileBody"></div>
+        </div>
+    </div>
     <script src="van-bang.js"></script>
     <div class="modal-overlay" id="certModal" aria-hidden="true">
         <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="certTitle">
@@ -102,7 +109,8 @@
 
     <script src="clb-config.js"></script>
     <script src="chuong-trinh.js"></script>
-    <script src="clb-common.js?v=photos2"></script>
+    <script src="clb-common.js?v=profile1"></script>
+    <script src="ho-so.js"></script>
     <script>
     (function () {
         const $ = id => document.getElementById(id);
@@ -172,7 +180,8 @@
         }
 
         function logout(message) {
-            certificates.clear(); CLB.session.clear(id); token = null; rows = []; ['formModal', 'gradeModal', 'delModal', 'trashModal'].forEach(m => $(m).classList.contains('open') && CLB.closeModal(m));
+            $('profileBody').replaceChildren(); $('profileTitle').textContent = '';
+            certificates.clear(); CLB.session.clear(id); token = null; rows = []; ['formModal', 'gradeModal', 'delModal', 'trashModal', 'profileModal'].forEach(m => $(m).classList.contains('open') && CLB.closeModal(m));
             showLogin(message);
         }
         $('btnLogout').onclick = () => logout();
@@ -250,7 +259,8 @@
         function cellHtml(f, row) {
             const v = row.values[f.key];
             if (f.role === 'pct') return CLB.progressBar(row.pct);
-            if (f.role === 'name') return `<span class="name">${CLB.esc(v)}</span>`;
+            if (f.role === 'name') return `<span class="name">${CLB.esc(v)}</span>
+                <button type="button" class="profile-open" data-act="profile" aria-label="Hồ sơ ${CLB.esc(v)}">🏆 Hồ sơ</button>`;
             if (f.type === 'checkbox') return v === true ? '<span class="yes">✔</span>' : '<span class="no">—</span>';
             if (f.type === 'url') return CLB.isHttp(v) ? `<a class="link-pill" target="_blank" rel="noopener" href="${CLB.esc(v)}">Mở ↗</a>` : (v ? `<span class="sub" title="Link không hợp lệ">⚠</span>` : '');
             if (f.type === 'textarea' || f.type === 'progress') return `<div class="clip">${CLB.esc(v)}</div>`;
@@ -281,7 +291,13 @@
         document.addEventListener('click', e => {
             const b = e.target.closest('button[data-act]'); if (!b) return;
             const row = rows.find(r => r.id === b.closest('tr').dataset.id); if (!row) return;
-            if (b.dataset.act === 'edit') openForm(row); else if (b.dataset.act === 'grade') openGrade(row); else openDelete(row);
+            if (b.dataset.act === 'profile') {
+                $('profileTitle').textContent = 'Hồ sơ · ' + val(row, 'name') + (val(row, 'birth') ? ' · ' + val(row, 'birth') : '');
+                CLB.openModal('profileModal');
+                CLB.profile($('profileBody'), id, row, api);
+                return;
+            }
+            if (b.dataset.act === 'edit') openForm(row); else if (b.dataset.act === 'grade') openGrade(row); else if (b.dataset.act === 'del') openDelete(row);
         });
 
         // Gộp kết quả trả về vào danh sách
