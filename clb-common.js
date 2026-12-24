@@ -15,6 +15,34 @@
     };
     CLB.pageUrl = (file, id) => new URL(file + (id != null ? '?id=' + id : ''), location.href).href;
 
+    // Giữ toàn bộ kết quả để lọc, chỉ tạo thêm hàng khi cuộn gần cuối bảng.
+    CLB.renderList = function (list, total, rowHtml, emptyHtml, hint = '', previousCount = 0) {
+        const body = document.getElementById('rows'), count = document.getElementById('count');
+        const more = document.getElementById('moreRows');
+        const batch = 25;
+        const initial = Math.max(batch, previousCount);
+        if (more.observer) { more.observer.disconnect(); more.observer = null; }
+        body.innerHTML = list.length ? '' : emptyHtml;
+        let shown = 0;
+        function append(size) {
+            const end = Math.min(shown + size, list.length);
+            let html = '';
+            for (; shown < end; shown++) html += rowHtml(list[shown], shown);
+            if (html) body.insertAdjacentHTML('beforeend', html);
+            count.textContent = `Hiển thị ${shown} / ${total} võ sinh.` + hint;
+            more.hidden = shown >= list.length;
+            if (more.hidden && more.observer) more.observer.disconnect();
+        }
+        append(initial);
+        more.onclick = () => append(batch);
+        if (!more.hidden && window.IntersectionObserver) {
+            more.observer = new IntersectionObserver(([entry], observer) => {
+                if (entry.isIntersecting && more.isConnected && more.observer === observer) append(batch);
+            }, { rootMargin: '500px' });
+            more.observer.observe(more);
+        }
+    };
+
     // ---------- Gọi API (Google Apps Script) ----------
     CLB.apiConfigured = () => /^https:\/\/script\.google\.com\/.+\/exec/.test((window.CLB_API_URL || '').trim());
 

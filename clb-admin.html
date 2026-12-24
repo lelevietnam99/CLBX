@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Quản lý CLB - Phật Quang Quyền</title>
+    <link rel="preconnect" href="https://script.google.com" crossorigin>
+    <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
     <link rel="stylesheet" href="clb.css?v=profile3">
 </head>
 <body>
@@ -109,7 +111,7 @@
 
     <script src="clb-config.js"></script>
     <script src="chuong-trinh.js"></script>
-    <script src="clb-common.js?v=profile1"></script>
+    <script src="clb-common.js?v=fast1"></script>
     <script src="ho-so.js?v=profile3"></script>
     <script>
     (function () {
@@ -221,6 +223,7 @@
         }
 
         function render() {
+            const previousCount = $('rows')?.rows.length || 0;
             const total = rows.length;
             const belts = {}; rows.forEach(r => { const b = String(val(r, 'belt') || ''); if (b) belts[b] = (belts[b] || 0) + 1; });
             const beltList = Object.keys(belts).sort((a, b) => beltOrder(a) - beltOrder(b) || a.localeCompare(b, 'vi'));
@@ -244,6 +247,7 @@
                         <label class="chip hide-sm" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="allCols" ${ui.all ? 'checked' : ''}> Hiện tất cả cột</label>
                     </div>
                     <div class="table-wrap" style="margin-top:14px"><table class="tbl"><thead id="thead"></thead><tbody id="rows"></tbody></table></div>
+                    <button type="button" hidden id="moreRows" class="btn" style="margin-top:12px">Xem thêm võ sinh</button>
                     <div class="sub" id="count" style="margin-top:10px"></div>
                 </div>`;
             $('btnAdd').onclick = () => openForm(null);
@@ -253,7 +257,7 @@
             $('q').oninput = CLB.debounce(e => { ui.q = e.target.value; renderRows(); }, 120);
             $('beltFilter').onchange = e => { ui.belt = e.target.value; renderRows(); };
             $('allCols').onchange = e => { ui.all = e.target.checked; renderRows(); };
-            renderRows();
+            renderRows(previousCount);
         }
 
         function cellHtml(f, row) {
@@ -273,20 +277,19 @@
         // Điện thoại: cấp đai + tiến độ + nút thao tác nằm ngay dưới tên (các cột khác ẩn đi)
         const mobileMeta = r => `<div class="m-only m-meta"><span class="badge">${CLB.esc(val(r, 'belt') || '—')}</span>${CLB.progressBar(r.pct)}</div><div class="m-only m-actions">${actionBtns(r)}</div>`;
 
-        function renderRows() {
+        function renderRows(previousCount = 0) {
             const cols = visibleFields(), q = CLB.norm(ui.q);
             $('thead').innerHTML = `<tr><th>#</th><th>Ảnh</th>${cols.map(f => `<th class="${f.role === 'name' ? '' : 'hide-sm'}">${CLB.esc(f.key)}</th>`).join('')}<th class="act">Thao tác</th></tr>`;
             const list = rows.filter(r => {
                 if (ui.belt && String(val(r, 'belt')) !== ui.belt) return false;
                 return !q || CLB.norm(val(r, 'name')).includes(q) || CLB.norm(val(r, 'dharma')).includes(q);
             });
-            $('rows').innerHTML = list.length ? list.map((r, n) => `<tr data-id="${CLB.esc(r.id)}">
+            CLB.renderList(list, rows.length, (r, n) => `<tr data-id="${CLB.esc(r.id)}">
                 <td class="num">${n + 1}</td>
                 <td>${CLB.portraits(val(r, 'name'), val(r, 'photo'), val(r, 'federationPhoto'), 160)}</td>
                 ${cols.map(f => `<td class="${f.type === 'textarea' || f.type === 'progress' ? 'wrap ' : ''}${f.role === 'name' ? 'namecell ' : 'hide-sm '}${f.role === 'dharma' ? 'mid ' : ''}${['belt', 'birth', 'gender', 'register', 'pct', 'stt', 'updated'].includes(f.role) ? 'nw' : ''}">${cellHtml(f, r)}${f.role === 'name' ? mobileMeta(r) : ''}</td>`).join('')}
-                <td class="act">${actionBtns(r)}</td></tr>`).join('')
-                : `<tr><td colspan="${cols.length + 3}"><div class="state" style="padding:28px">${rows.length ? 'Không có võ sinh phù hợp.' : 'CLB chưa có võ sinh nào. Bấm “Thêm võ sinh” để bắt đầu.'}</div></td></tr>`;
-            $('count').textContent = `Hiển thị ${list.length} / ${rows.length} võ sinh.`;
+                <td class="act">${actionBtns(r)}</td></tr>`,
+                `<tr><td colspan="${cols.length + 3}"><div class="state" style="padding:28px">${rows.length ? 'Không có võ sinh phù hợp.' : 'CLB chưa có võ sinh nào. Bấm “Thêm võ sinh” để bắt đầu.'}</div></td></tr>`, '', previousCount);
         }
         document.addEventListener('click', e => {
             const b = e.target.closest('button[data-act]'); if (!b) return;

@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Câu lạc bộ - Phật Quang Quyền</title>
+    <link rel="preconnect" href="https://script.google.com" crossorigin>
+    <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
     <link rel="stylesheet" href="clb.css?v=profile3">
 </head>
 <body>
@@ -40,8 +42,19 @@
     </div>
 
     <script src="clb-config.js"></script>
+    <script src="clb-common.js?v=fast1"></script>
+    <script>
+    // Tải dữ liệu song song với chương trình học và mã giao diện hồ sơ.
+    const initialClubId = CLB.clubId();
+    let initialView = null, initialCache;
+    if (initialClubId != null) {
+        initialView = CLB.get({ action: 'view', id: initialClubId });
+        initialView.catch(() => {}); // loadLive xử lý lỗi khi giao diện đã sẵn sàng.
+        initialCache = CLB.cache.read(initialClubId);
+        if (window.parent === window && !initialCache) CLB.loadStatic();
+    }
+    </script>
     <script src="chuong-trinh.js"></script>
-    <script src="clb-common.js?v=profile1"></script>
     <script src="ho-so.js?v=profile3"></script>
     <script>
     (function () {
@@ -86,7 +99,9 @@
 
         function loadLive() {
             liveFailed = false; if (rank) updateChip();
-            return CLB.get({ action: 'view', id }).then(r => { CLB.cache.write(id, r); adopt(r, 3); }).catch(e => {
+            const live = initialView || CLB.get({ action: 'view', id });
+            initialView = null;
+            return live.then(r => { CLB.cache.write(id, r); adopt(r, 3); }).catch(e => {
                 lastError = e;
                 if (e.code === 'NOT_FOUND') { try { localStorage.removeItem(CLB.cache.key(id)); } catch (x) {} rank = 99; fatal(e); return; }
                 liveFailed = true; if (rank) updateChip();
@@ -97,10 +112,20 @@
             rank = 0; liveFailed = false; lastError = null;
             if (id == null) { showState('🔎', 'Thiếu mã CLB', 'Đường link cần có dạng clb.html?id=số-thứ-tự-CLB (ví dụ clb.html?id=1).', '<a class="btn btn-primary" href="index.html">Về Dashboard</a>'); return; }
             $('linkAdmin').href = 'clb-admin.html?id=' + id;
-            const cached = CLB.cache.read(id);
+            const live = loadLive();
+            const cached = initialCache === undefined ? CLB.cache.read(id) : initialCache;
+            initialCache = undefined;
             if (cached) adopt(cached.payload, 2);                               // Có bản lưu: hiện ngay lập tức
-            const live = loadLive();                                             // Luôn hỏi dữ liệu mới nhất
-            const stat = cached ? null : CLB.loadStatic().then(j => { const v = j && CLB.staticView(j, id); if (v) adopt(v, 1); });
+            // Khi nhúng trong Dashboard cùng nguồn, tránh tải lại toàn bộ data.json.
+            let snapshot;
+            if (!cached && window.parent !== window) {
+                try { snapshot = window.parent.dashboardClubSnapshot?.(id); } catch (e) { /* Khác nguồn */ }
+            }
+            const stat = cached ? null : (snapshot ? Promise.resolve(snapshot) : CLB.loadStatic()).then(j => {
+                if (rank >= 2) return;
+                const v = j && CLB.staticView(j, id);
+                if (v) adopt(v, 1);
+            });
             await live; if (stat) await stat;
             if (rank === 0 && lastError) fatal(lastError);                      // Không có gì để hiện
             else if (rank === 0) showState('🗂️', 'Chưa có dữ liệu', 'CLB này chưa có võ sinh nào.', '<a class="btn" href="index.html">Về Dashboard</a>');
@@ -133,6 +158,7 @@
         }
 
         function render() {
+            const previousCount = $('rows')?.rows.length || 0;
             const qEl = $('q'), keepFocus = !!qEl && document.activeElement === qEl, caret = qEl ? qEl.selectionStart : 0;
             if (qEl) state.q = qEl.value;
             const total = students.length;
@@ -168,6 +194,7 @@
                     <div class="table-wrap" style="margin-top:14px"><table class="tbl"><thead><tr>
                         <th>#</th><th>Ảnh</th><th>Họ và tên</th><th class="hide-sm">Năm sinh</th><th class="hide-sm">Cấp đai</th><th class="hide-sm" style="min-width:130px">Tiến độ</th><th class="hide-sm">Cập nhật</th>
                     </tr></thead><tbody id="rows"></tbody></table></div>
+                    <button type="button" hidden id="moreRows" class="btn" style="margin-top:12px">Xem thêm võ sinh</button>
                     <div class="sub" id="count" style="margin-top:10px"></div>
                 </div>`;
             $('sort').value = state.sort;
@@ -177,13 +204,13 @@
             $('sort').onchange = e => { state.sort = e.target.value; rows(); };
             $('chips').onclick = e => { const c = e.target.closest('.chip'); if (!c || c.disabled) return; state.belt = c.dataset.belt; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.belt === state.belt)); rows(); };
             $('rows').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && !e.target.closest('a')) openDetail(students[Number(tr.dataset.i)]); };
-            rows();
+            rows(previousCount);
             if (keepFocus) { $('q').focus(); try { $('q').setSelectionRange(caret, caret); } catch (x) {} }
         }
 
-        function rows() {
+        function rows(previousCount = 0) {
             const list = filtered();
-            $('rows').innerHTML = list.length ? list.map((s, n) => {
+            CLB.renderList(list, students.length, (s, n) => {
                 const nm = s.name, dh = CLB.val(map, s.r, 'dharma'), up = CLB.val(map, s.r, 'updated');
                 return `<tr class="clickable" data-i="${s.i}" tabindex="0">
                     <td class="num">${n + 1}</td>
@@ -194,8 +221,7 @@
                     <td class="hide-sm nw"><span class="badge">${CLB.esc(s.belt || '—')}</span></td>
                     <td class="hide-sm">${CLB.progressBar(s.pct)}</td>
                     <td class="hide-sm sub">${CLB.esc(up || '—')}</td></tr>`;
-            }).join('') : `<tr><td colspan="7"><div class="state" style="padding:26px">Không có võ sinh phù hợp.</div></td></tr>`;
-            $('count').textContent = `Hiển thị ${list.length} / ${students.length} võ sinh. Bấm vào một dòng để xem chi tiết.`;
+            }, `<tr><td colspan="7"><div class="state" style="padding:26px">Không có võ sinh phù hợp.</div></td></tr>`, ' Bấm vào một dòng để xem chi tiết.', previousCount);
         }
         document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-i]')) openDetail(students[Number(e.target.dataset.i)]); });
 
