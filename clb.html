@@ -56,6 +56,7 @@
     </script>
     <script src="chuong-trinh.js"></script>
     <script src="ho-so.js?v=profile3"></script>
+    <script src="essay.js?v=1"></script>
     <script>
     (function () {
         const $ = id => document.getElementById(id);
@@ -257,8 +258,10 @@
             if (map.byRole.register) kv.push(['Đăng ký thi', CLB.val(map, r, 'register') === true ? '✔ Đã đăng ký' : 'Chưa đăng ký']);
             kv.push(['Cập nhật', CLB.val(map, r, 'updated') || '—']);
             $('dKv').innerHTML = kv.map(([k, v]) => `<dt>${CLB.esc(k)}</dt><dd>${CLB.esc(v)}</dd>`).join('') + `<dt>Tiến độ</dt><dd>${CLB.progressBar(s.pct)}</dd>`;
-            $('dLinks').innerHTML = data.fields.filter(f => f.role === 'link' && CLB.isHttp(r.values[f.key]))
+            $('dLinks').innerHTML = data.fields.filter(f => f.role === 'link' && f.key !== window.PQQEssay?.field && CLB.isHttp(r.values[f.key]))
                 .map(f => `<a class="link-pill" target="_blank" rel="noopener" href="${CLB.esc(r.values[f.key])}">${CLB.esc(f.key)} ↗</a>`).join(' ');
+            const essay = rank === 3 && window.PQQEssay?.link(r.values);
+            if (essay) $('dLinks').prepend(essay);
             const tabs = $('dTabs').children;
             if (data.partial) {                                   // Mới có dữ liệu dựng sẵn: chưa có danh sách bài, đang tải
                 current.lists = null;
