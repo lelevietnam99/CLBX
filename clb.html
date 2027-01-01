@@ -26,7 +26,7 @@
             <div class="detail">
                 <div id="dPhoto"></div>
                 <div>
-                    <h3 id="dName" style="border:0;padding:0;margin:0"></h3>
+                    <h3 id="dName" style="border:0;padding:0;margin:0"></h3><a id="practice" class="btn btn-primary" target="_blank" rel="noopener">Luyện tập ngay</a>
                     <div id="dDharma" class="sub"></div>
                     <dl class="kv" id="dKv"></dl>
                     <div id="dLinks"></div>
@@ -216,7 +216,7 @@
                 return `<tr class="clickable" data-i="${s.i}" tabindex="0">
                     <td class="num">${n + 1}</td>
                     <td>${CLB.portraits(nm, CLB.val(map, s.r, 'photo'), CLB.val(map, s.r, 'federationPhoto'), 160)}</td>
-                    <td class="namecell"><div class="name">${CLB.esc(nm)}</div>${dh ? `<div class="sub">${CLB.esc(dh)}</div>` : ''}
+                    <td class="namecell"><div class="name">${CLB.esc(nm)}</div><a class="btn btn-primary" href="https://lelevietnam99.github.io/PQQ-LUYENTAP/?club=${Number(id)}&amp;profile=${encodeURIComponent(s.r.profileKey||'')}" target="_blank" rel="noopener">Luyện tập ngay</a>${dh ? `<div class="sub">${CLB.esc(dh)}</div>` : ''}
                         <div class="m-only m-meta"><span class="badge">${CLB.esc(s.belt || '—')}</span>${CLB.progressBar(s.pct)}</div></td>
                     <td class="hide-sm">${CLB.esc(CLB.val(map, s.r, 'birth'))}</td>
                     <td class="hide-sm nw"><span class="badge">${CLB.esc(s.belt || '—')}</span></td>
@@ -253,6 +253,7 @@
             const r = s.r, belt = s.belt, lessons = CLB.lessons(belt);
             $('dPhoto').innerHTML = CLB.portraits(s.name, CLB.val(map, r, 'photo'), CLB.val(map, r, 'federationPhoto'), 800);
             $('dName').textContent = s.name;
+            $('practice').href = 'https://lelevietnam99.github.io/PQQ-LUYENTAP/?club='+Number(id)+'&profile='+encodeURIComponent(s.r.profileKey||'');
             const dh = CLB.val(map, r, 'dharma'); $('dDharma').textContent = dh ? 'Pháp danh: ' + dh : '';
             const kv = [['Cấp đai', belt || '—'], ['Năm sinh', CLB.val(map, r, 'birth') || '—'], ['Giới tính', CLB.val(map, r, 'gender') || '—']];
             if (map.byRole.register) kv.push(['Đăng ký thi', CLB.val(map, r, 'register') === true ? '✔ Đã đăng ký' : 'Chưa đăng ký']);
